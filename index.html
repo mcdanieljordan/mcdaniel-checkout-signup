@@ -54,7 +54,7 @@
 
 <!-- HEADER -->
 <header class="bg-white/85 backdrop-blur border-b border-indigo-100 sticky top-0 z-30 shadow-sm">
-  <div class="max-w-7xl mx-auto px-3 sm:px-6 py-3 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+  <div class="max-w-7xl mx-auto px-3 sm:px-6 py-3 flex flex-col xl:flex-row xl:items-center xl:justify-between gap-3">
     <div class="flex items-center justify-between">
       <div class="flex items-center gap-3">
         <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-indigo-500 via-purple-500 to-pink-500 flex items-center justify-center text-2xl shadow-md shadow-indigo-200">🏆</div>
@@ -62,11 +62,14 @@
           <h1 class="font-game text-xl sm:text-2xl font-bold tracking-tight leading-none bg-gradient-to-r from-indigo-600 to-pink-500 bg-clip-text text-transparent">ClassHub Quest</h1>
           <p id="headerSub" class="text-xs font-semibold text-slate-500 mt-0.5">TEKS Challenge Gate • Classroom Station</p>
         </div>
+        <button onclick="toggleQuestions()" class="qToggle whitespace-nowrap ml-1 px-3 py-2 rounded-xl text-xs font-extrabold"></button>
       </div>
       <button onclick="toggleSound()" class="lg:hidden p-2.5 rounded-xl bg-slate-100 text-slate-600" title="Toggle Sound"><span class="soundIcon">🔊</span></button>
     </div>
-    <nav class="flex items-center gap-1.5 overflow-x-auto pb-0.5 lg:pb-0">
+    <nav class="flex items-center gap-1.5 overflow-x-auto pb-0.5 xl:pb-0">
       <button data-tab="markers" onclick="switchTab('markers')" class="tab-btn whitespace-nowrap px-4 py-2.5 rounded-xl text-sm font-bold flex items-center gap-2"><span>🖍️</span> Markers</button>
+      <button data-tab="out" onclick="switchTab('out')" class="tab-btn whitespace-nowrap px-4 py-2.5 rounded-xl text-sm font-bold flex items-center gap-2"><span>📦</span> Checked Out <span id="outBadge" class="hidden ml-0.5 px-1.5 py-0.5 text-[10px] rounded-full bg-amber-400 text-slate-900">0</span></button>
+      <button data-tab="students" onclick="switchTab('students')" class="tab-btn whitespace-nowrap px-4 py-2.5 rounded-xl text-sm font-bold flex items-center gap-2"><span>👥</span> Students</button>
       <button data-tab="games" onclick="switchTab('games')" class="tab-btn whitespace-nowrap px-4 py-2.5 rounded-xl text-sm font-bold flex items-center gap-2"><span>🎲</span> Games &amp; Items</button>
       <button data-tab="vote" onclick="switchTab('vote')" class="tab-btn whitespace-nowrap px-4 py-2.5 rounded-xl text-sm font-bold flex items-center gap-2"><span>🎮</span> PSMove Vote</button>
       <button data-tab="leaders" onclick="switchTab('leaders')" class="tab-btn whitespace-nowrap px-4 py-2.5 rounded-xl text-sm font-bold flex items-center gap-2"><span>🏆</span> Leaders</button>
@@ -77,11 +80,11 @@
 </header>
 
 <!-- TOAST -->
-<div id="toast" class="fixed top-24 left-1/2 -translate-x-1/2 z-[70] pointer-events-none opacity-0 transition-all duration-300 -translate-y-2">
+<div id="toast" class="fixed top-36 left-1/2 -translate-x-1/2 z-[70] pointer-events-none opacity-0 transition-all duration-300 -translate-y-2">
   <div id="toastInner" class="px-5 py-3 rounded-2xl shadow-xl text-sm font-bold bg-slate-900 text-white"></div>
 </div>
 <!-- BADGE TOASTS -->
-<div id="badgeStack" class="fixed right-3 top-24 z-[75] space-y-2 pointer-events-none"></div>
+<div id="badgeStack" class="fixed right-3 top-36 z-[75] space-y-2 pointer-events-none"></div>
 
 <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 py-5 pb-32">
 
@@ -90,7 +93,7 @@
     <div class="bg-white/90 rounded-3xl p-4 sm:p-5 border border-indigo-100 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
       <div>
         <h2 class="font-game text-2xl font-bold text-slate-900">Alcohol Markers Checkout</h2>
-        <p class="text-sm text-slate-500">Each student can hold <span class="font-bold text-indigo-600">up to 3 markers</span>. Tap your markers, then beat a <span class="font-bold text-pink-600">TEKS challenge</span> to unlock them! More markers = harder question = more XP ⭐</p>
+        <p class="text-sm text-slate-500">Each student can hold <span class="font-bold text-indigo-600">up to 3 markers</span>. Tap markers to pick them. Tap a <span class="font-bold text-amber-600">checked-out</span> marker to return it or move it to someone else.</p>
       </div>
       <div class="flex flex-wrap items-center gap-2">
         <div class="relative flex-1 sm:flex-none sm:w-56">
@@ -111,7 +114,48 @@
       <div class="bg-emerald-50 rounded-2xl p-3 border border-emerald-200 flex items-center justify-between"><span class="text-xs font-bold text-emerald-700 uppercase tracking-wide">Available</span><span id="statAvailMarkers" class="font-game text-xl font-bold text-emerald-700">0</span></div>
       <div class="bg-amber-50 rounded-2xl p-3 border border-amber-200 flex items-center justify-between"><span class="text-xs font-bold text-amber-700 uppercase tracking-wide">Checked Out</span><span id="statOutMarkers" class="font-game text-xl font-bold text-amber-700">0</span></div>
     </div>
-    <div id="markersGrid" class="grid grid-cols-3 sm:grid-cols-5 md:grid-cols-7 lg:grid-cols-9 xl:grid-cols-10 gap-2.5"></div>
+    <div id="markersGrid" class="grid grid-cols-5 sm:grid-cols-8 md:grid-cols-10 lg:grid-cols-12 gap-1.5"></div>
+  </section>
+
+  <!-- TAB: CHECKED OUT -->
+  <section id="tab-out" class="hidden space-y-5">
+    <div class="bg-gradient-to-r from-amber-400 via-orange-400 to-pink-500 rounded-3xl p-5 text-white shadow-lg flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div>
+        <p class="text-xs font-extrabold uppercase tracking-widest text-amber-50">At a Glance</p>
+        <h2 class="font-game text-3xl font-bold">📦 Checked Out</h2>
+      </div>
+      <div class="flex gap-2">
+        <div class="bg-white/25 rounded-2xl px-4 py-2 text-center"><div id="glMarkers" class="font-game text-3xl font-bold">0</div><div class="text-[10px] font-bold uppercase">Markers Out</div></div>
+        <div class="bg-white/25 rounded-2xl px-4 py-2 text-center"><div id="glPeople" class="font-game text-3xl font-bold">0</div><div class="text-[10px] font-bold uppercase">Students</div></div>
+        <div class="bg-white/25 rounded-2xl px-4 py-2 text-center"><div id="glItems" class="font-game text-3xl font-bold">0</div><div class="text-[10px] font-bold uppercase">Games/Items</div></div>
+      </div>
+    </div>
+    <div class="bg-white/90 rounded-3xl p-4 border border-amber-200 shadow-sm">
+      <div class="flex items-center justify-between mb-3"><h3 class="font-game text-xl font-bold">🖍️ Markers Out <span class="text-sm text-slate-400">(in number order — tap one)</span></h3></div>
+      <div id="glanceGrid" class="grid grid-cols-4 sm:grid-cols-6 md:grid-cols-8 lg:grid-cols-10 gap-2"></div>
+    </div>
+    <div class="bg-white/90 rounded-3xl p-4 border border-slate-200 shadow-sm">
+      <h3 class="font-game text-xl font-bold mb-3">📋 Everything Checked Out</h3>
+      <div id="outList" class="space-y-2"></div>
+    </div>
+  </section>
+
+  <!-- TAB: STUDENTS -->
+  <section id="tab-students" class="hidden space-y-5">
+    <div class="bg-white/90 rounded-3xl p-4 border border-indigo-100 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div>
+        <h2 class="font-game text-2xl font-bold">👥 Students</h2>
+        <p class="text-sm text-slate-500">Find a student to see what they have, return everything, or see their history.</p>
+      </div>
+      <div class="flex items-center gap-2">
+        <input id="studentSearch" type="text" placeholder="🔍 Search code or emoji" oninput="renderStudents()" class="w-56 px-4 py-3 rounded-2xl bg-slate-100 border-2 border-transparent focus:bg-white focus:border-indigo-500 outline-none font-bold" />
+        <div class="inline-flex bg-slate-100 p-1 rounded-xl">
+          <button data-sf="holding" onclick="setStudentFilter('holding')" class="sf-btn px-3 py-2 rounded-lg text-xs font-bold">Has Stuff</button>
+          <button data-sf="all" onclick="setStudentFilter('all')" class="sf-btn px-3 py-2 rounded-lg text-xs font-bold">All</button>
+        </div>
+      </div>
+    </div>
+    <div id="studentList" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 items-start"></div>
   </section>
 
   <!-- TAB: GAMES -->
@@ -151,7 +195,7 @@
         <div>
           <p class="text-xs font-extrabold uppercase tracking-widest text-amber-100">1 Shared PS3 • Sports Champions</p>
           <h2 id="leaderTitle" class="font-game text-3xl font-bold mt-1">Cast the First Vote!</h2>
-          <p id="leaderSubtitle" class="text-sm text-white/90 mt-1">Vote below with your 2-letter initials.</p>
+          <p id="leaderSubtitle" class="text-sm text-white/90 mt-1">Vote below with your 3-character code.</p>
         </div>
         <div class="bg-white/20 backdrop-blur rounded-2xl px-5 py-3 text-center">
           <div id="totalVotesCount" class="font-game text-4xl font-bold">0</div>
@@ -161,11 +205,11 @@
     </div>
     <div class="bg-white/90 rounded-3xl p-5 border border-slate-200 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
       <div>
-        <h3 class="text-base font-extrabold">Your Initials to Vote</h3>
-        <p class="text-xs text-slate-500">2 letters (First &amp; Last initial). One vote per student. Voting earns <span class="font-bold text-amber-600">+5 XP</span>!</p>
+        <h3 class="text-base font-extrabold">Your Code to Vote</h3>
+        <p class="text-xs text-slate-500">3 characters (letters, numbers or symbols). One vote per student. Voting earns <span class="font-bold text-amber-600">+5 XP</span>!</p>
       </div>
       <div class="flex items-center gap-3">
-        <input id="voterInitials" type="text" maxlength="2" placeholder="AB" oninput="this.value=this.value.replace(/[^a-zA-Z]/g,'').toUpperCase()" class="w-24 text-center font-game text-3xl font-bold tracking-widest py-2 rounded-2xl border-2 border-slate-200 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 outline-none uppercase" />
+        <input id="voterInitials" type="text" placeholder="AB1" autocomplete="off" autocapitalize="characters" oninput="this.value=cleanId(this.value)" class="w-28 text-center font-game text-3xl font-bold tracking-widest py-2 rounded-2xl border-2 border-slate-200 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 outline-none uppercase" />
         <span class="text-xs font-semibold text-slate-400">Then tap a game<br/>card to vote!</span>
       </div>
     </div>
@@ -189,7 +233,7 @@
     <div class="bg-white/90 rounded-3xl p-5 border border-slate-200 shadow-sm">
       <div class="flex items-center justify-between mb-3">
         <h3 class="font-game text-xl font-bold">All Players</h3>
-        <input id="playerLookup" type="text" maxlength="2" placeholder="Find AB" oninput="this.value=this.value.replace(/[^a-zA-Z]/g,'').toUpperCase();renderLeaders()" class="w-28 text-center font-bold py-2 rounded-xl border-2 border-slate-200 focus:border-indigo-500 outline-none uppercase text-sm" />
+        <input id="playerLookup" type="text" placeholder="Find code" oninput="this.value=cleanId(this.value);renderLeaders()" class="w-28 text-center font-bold py-2 rounded-xl border-2 border-slate-200 focus:border-indigo-500 outline-none uppercase text-sm" />
       </div>
       <div id="leaderList" class="space-y-2"></div>
     </div>
@@ -226,6 +270,15 @@
           </select></label>
       </div>
       <p id="levelHelp" class="text-[11px] text-slate-400"></p>
+    </div>
+
+    <!-- Questions on/off -->
+    <div class="bg-white/90 rounded-3xl p-5 border border-emerald-200 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div>
+        <h2 class="font-game text-xl font-bold">🧠 Questions for Everything</h2>
+        <p class="text-xs text-slate-500">When OFF, students check out markers, games and items with no question. Turning OFF needs the PIN.</p>
+      </div>
+      <button onclick="toggleQuestions()" class="qToggle px-5 py-3 rounded-2xl text-sm font-extrabold"></button>
     </div>
 
     <!-- Retry queue -->
@@ -290,12 +343,12 @@
   <div class="modal-panel bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl space-y-5">
     <div>
       <h3 id="initialsModalTitle" class="font-game text-2xl font-bold">Enter Initials</h3>
-      <p id="initialsModalDesc" class="text-sm text-slate-500 mt-1">First &amp; Last Name initials only (2 letters).</p>
+      <p id="initialsModalDesc" class="text-sm text-slate-500 mt-1">Your 3-character code (letters, numbers or symbols).</p>
     </div>
     <div class="space-y-4">
       <div>
-        <label class="block text-xs font-bold text-slate-600 uppercase tracking-wide mb-1.5">2-Letter Initials</label>
-        <input id="modalInitialsInput" type="text" maxlength="2" placeholder="JD" oninput="this.value=this.value.replace(/[^a-zA-Z]/g,'').toUpperCase();previewPlayer()" onkeydown="if(event.key==='Enter')confirmInitialsModal()" class="w-full text-center font-game text-4xl font-bold tracking-[0.25em] py-3 rounded-2xl border-2 border-slate-200 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-100 outline-none uppercase" />
+        <label class="block text-xs font-bold text-slate-600 uppercase tracking-wide mb-1.5">Your 3-Character Code</label>
+        <input id="modalInitialsInput" type="text" placeholder="AB1" autocomplete="off" autocapitalize="characters" oninput="this.value=cleanId(this.value);previewPlayer()" onkeydown="if(event.key==='Enter')confirmInitialsModal()" class="w-full text-center font-game text-4xl font-bold tracking-[0.25em] py-3 rounded-2xl border-2 border-slate-200 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-100 outline-none uppercase" />
         <div id="playerPreview" class="hidden mt-2 rounded-2xl bg-indigo-50 border border-indigo-100 px-3 py-2 text-sm font-bold text-indigo-800 text-center"></div>
       </div>
       <div id="modalQtyWrapper" class="hidden">
@@ -363,11 +416,11 @@
 <div id="pinModal" class="fixed inset-0 bg-slate-900/70 backdrop-blur-sm hidden items-center justify-center p-4" style="z-index:65">
   <div id="pinPanel" class="modal-panel bg-white rounded-3xl max-w-xs w-full p-6 shadow-2xl space-y-4 text-center">
     <div class="text-4xl">🔐</div>
-    <h3 class="font-game text-2xl font-bold">Teacher PIN</h3>
-    <p class="text-xs text-slate-500">Enter the PIN to skip this question.</p>
+    <h3 id="pinTitle" class="font-game text-2xl font-bold">Teacher PIN</h3>
+    <p id="pinDesc" class="text-xs text-slate-500">Enter the PIN.</p>
     <div id="pinDots" class="flex justify-center gap-3"></div>
     <div id="pinPad" class="grid grid-cols-3 gap-2"></div>
-    <button onclick="closePin(true)" class="w-full py-2.5 rounded-xl bg-slate-100 text-slate-700 font-bold text-sm">Cancel</button>
+    <button onclick="closePin()" class="w-full py-2.5 rounded-xl bg-slate-100 text-slate-700 font-bold text-sm">Cancel</button>
   </div>
 </div>
 
@@ -385,6 +438,28 @@
       </div>
     </div>
     <div id="swapBody"></div>
+  </div>
+</div>
+
+<!-- MODAL: EMOJI PICKER -->
+<div id="emojiModal" class="fixed inset-0 bg-slate-900/70 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+  <div class="modal-panel bg-white rounded-3xl max-w-2xl w-full p-6 shadow-2xl space-y-4 max-h-[92vh] overflow-y-auto">
+    <div class="flex items-center justify-between gap-2">
+      <div>
+        <h3 id="emojiTitle" class="font-game text-2xl font-bold">Pick Your Emoji!</h3>
+        <p class="text-sm text-slate-500">This emoji is yours only. It shows next to your code everywhere.</p>
+      </div>
+      <button onclick="cancelEmoji()" class="w-9 h-9 rounded-full bg-slate-100 font-bold text-slate-600">✕</button>
+    </div>
+    <div id="emojiGrid" class="grid grid-cols-6 sm:grid-cols-8 md:grid-cols-10 gap-2"></div>
+  </div>
+</div>
+
+<!-- MODAL: MARKER / ITEM ACTION -->
+<div id="actionModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+  <div class="modal-panel bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl space-y-4">
+    <div id="actionBody"></div>
+    <button onclick="closeModal('actionModal')" class="w-full py-2.5 rounded-xl bg-slate-100 text-slate-700 font-bold text-sm">Close</button>
   </div>
 </div>
 
@@ -478,6 +553,9 @@ const SNAPSHOT_G4_MATH = [["4.1.A",2,"A recipe uses 3/4 cup of flour for one bat
 const SUBJECTS = ['Mathematics','Science','Social Studies','English Language Arts and Reading','Health Education','Physical Education','Technology Applications','Fine Arts'];
 const GRADES = [[0,'Kindergarten'],[1,'Grade 1'],[2,'Grade 2'],[3,'Grade 3'],[4,'Grade 4'],[5,'Grade 5'],[6,'Grade 6'],[7,'Grade 7'],[8,'Grade 8']];
 
+const cleanId=v=>[...String(v||'').replace(/\s/g,'').toUpperCase()].slice(0,3).join('');
+const validId=v=>[...String(v||'')].length===3&&!/\s/.test(v);
+const jsArg=v=>esc(JSON.stringify(String(v)));
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
 // ===================== SOUND ENGINE =====================
@@ -595,7 +673,7 @@ function createDefaultState(){
     items:createDefaultItems(),
     votes:{'psmove-ping-pong':[],'psmove-disc-golf':[],'psmove-bocce-ball':[]},
     retryQueue:[],logs:[],players:{},recentQ:[],
-    settings:{mode:'g2eq',grade:4,subject:'Mathematics',timer:0}
+    settings:{mode:'g2eq',grade:4,subject:'Mathematics',timer:0,questionsOn:true}
   };
 }
 function migrate(s){
@@ -611,7 +689,7 @@ function saveState(){try{localStorage.setItem(STORAGE_KEY,JSON.stringify(state))
 let state=loadState();
 let selectedMarkers=[],currentMarkerFilter='all',pendingAction=null,uploadedImageDataUrl=null,modalSelectedQty=1;
 function nowStamp(){return new Date().toLocaleString([],{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});}
-function addLog(initials,action,details){state.logs.unshift({id:Date.now()+Math.random(),time:nowStamp(),initials,action,details});if(state.logs.length>300)state.logs.pop();saveState();}
+function addLog(initials,action,details,ids){state.logs.unshift({id:Date.now()+Math.random(),time:nowStamp(),initials,action,details,ids:ids||[initials]});if(state.logs.length>2000)state.logs.pop();saveState();}
 
 // ===================== PLAYERS, XP, BADGES =====================
 const RANKS=[[0,'Rookie','🌱'],[100,'Explorer','🧭'],[250,'Scholar','📘'],[500,'Champion','🥇'],[900,'Hero','🦸'],[1400,'Legend','🐉'],[2100,'Mythic','🌌']];
@@ -657,11 +735,208 @@ function showLevelUp(ini,lvl){
   setTimeout(()=>closeModal('levelUpModal'),3500);
 }
 function previewPlayer(){
-  const ini=document.getElementById('modalInitialsInput').value,box=document.getElementById('playerPreview');
-  if(ini.length===2&&state.players[ini]){const p=state.players[ini],r=rankOf(p.xp);
-    box.innerHTML=`${r[2]} Welcome back, ${esc(ini)}! Level ${levelFromXP(p.xp)} ${r[1]} • ${p.xp} XP${p.streak?` • <span class="flame">🔥</span>${p.streak} streak`:''}`;box.classList.remove('hidden');}
+  const id=cleanId(document.getElementById('modalInitialsInput').value),box=document.getElementById('playerPreview');
+  if(validId(id)&&state.players[id]){const p=state.players[id],r=rankOf(p.xp),held=state.markers.filter(m=>m.holder===id).length;
+    box.innerHTML=`${p.emoji||r[2]} Welcome back, ${esc(id)}! Level ${levelFromXP(p.xp)} • ${p.xp} XP • 🖍️ ${held}/3 markers${p.streak?` • <span class="flame">🔥</span>${p.streak}`:''}`;box.classList.remove('hidden');}
+  else if(validId(id)){box.innerHTML='✨ New student! You\'ll pick your emoji next.';box.classList.remove('hidden');}
   else box.classList.add('hidden');
 }
+
+
+// ===================== IDS, EMOJI, SORTING =====================
+const EMOJIS=['🦊','🐼','🐯','🦁','🐸','🐵','🐨','🐷','🐮','🐰','🐻','🐶','🐱','🦄','🐲','🦖','🦕','🐙','🦈','🐬','🐳','🦋','🐝','🐞','🐢','🦉','🦅','🐧','🦜','🦩','🐊','🦒','🦓','🐘','🦔','🦦','🐿️','🦀','🐠','🐌',
+'🍕','🍔','🌮','🍩','🍪','🍦','🧁','🍓','🍉','🍌','🍍','🥑','🌽','🥕','🍿','🧀',
+'⚽','🏀','🏈','⚾','🎾','🏐','🏓','🥏','🛹','🚲','🎮','🎲','🧩','🎨','🎸','🥁','🎺','🎹',
+'🚀','🛸','🚗','🚒','🚁','⛵','🚂','🏎️','⭐','🌈','⚡','🔥','❄️','🌙','☀️','🌵','🌻','🍀','💎','👑','🎩','🧢','🕶️','🎈','🎁','🏆','🔮','🧲','🪐','🌋'];
+function who(id,plain){if(!id)return '';const e=(state.players[id]||{}).emoji||'';return plain?`${e} ${id}`.trim():`${e?`<span>${e}</span> `:''}${esc(id)}`;}
+function markerKey(code){const c=String(code).toUpperCase();if(/^\d+(\.\d+)?$/.test(c))return [0,'',parseFloat(c)];const m=c.match(/^([A-Z]+)(\d+(\.\d+)?)?/);return [1,m?m[1]:c,m&&m[2]?parseFloat(m[2]):0];}
+function sortedMarkers(){return state.markers.slice().sort((a,b)=>{const x=markerKey(a.code),y=markerKey(b.code);return x[0]-y[0]||(x[1]<y[1]?-1:x[1]>y[1]?1:0)||x[2]-y[2];});}
+let emojiFor=null,emojiCb=null;
+function ensureEmoji(id,cb){const p=getPlayer(id);if(p.emoji)return cb();openEmojiPicker(id,cb);}
+function openEmojiPicker(id,cb){
+  emojiFor=id;emojiCb=cb||null;
+  document.getElementById('emojiTitle').innerHTML=`Pick your emoji, <span class="text-indigo-600">${esc(id)}</span>!`;
+  const taken={};Object.entries(state.players).forEach(([k,p])=>{if(p.emoji&&k!==id)taken[p.emoji]=k;});
+  const mine=(state.players[id]||{}).emoji;
+  document.getElementById('emojiGrid').innerHTML=EMOJIS.map((e,i)=>taken[e]
+    ?`<div class="aspect-square rounded-2xl bg-slate-100 flex flex-col items-center justify-center opacity-40"><span class="text-2xl grayscale">${e}</span><span class="text-[9px] font-extrabold">${esc(taken[e])}</span></div>`
+    :`<button onclick="pickEmoji(${jsArg(e)})" class="card-in aspect-square rounded-2xl ${e===mine?'bg-indigo-100 ring-4 ring-indigo-400':'bg-slate-50 hover:bg-indigo-50'} border-2 border-slate-100 text-3xl flex items-center justify-center active:scale-90 transition" style="animation-delay:${Math.min(i,50)*8}ms">${e}</button>`).join('');
+  openModal('emojiModal');playSound('whoosh');
+}
+function pickEmoji(e){
+  const taken=Object.entries(state.players).some(([k,p])=>k!==emojiFor&&p.emoji===e);
+  if(taken){playSound('buzz');showToast('That emoji is taken!','warn');return;}
+  const p=getPlayer(emojiFor),first=!p.emoji;p.emoji=e;
+  addLog(emojiFor,first?'New Student':'Changed Emoji',`${emojiFor} is ${e}`);saveState();
+  closeModal('emojiModal');playSound('badge');floatText(e,innerWidth/2,innerHeight/2);
+  const cb=emojiCb;emojiCb=null;emojiFor=null;if(cb)cb();else refreshViews();
+}
+function cancelEmoji(){closeModal('emojiModal');if(emojiCb){emojiCb=null;pendingAction=null;showToast('Cancelled','info');}emojiFor=null;}
+
+// ===================== QUESTIONS TOGGLE =====================
+function renderQToggle(){
+  const on=state.settings.questionsOn!==false;
+  document.querySelectorAll('.qToggle').forEach(b=>{
+    b.className=b.className.replace(/\bbg-\S+|\btext-(white|slate-\d+)\b/g,'').trim()+(on?' bg-emerald-500 text-white':' bg-slate-300 text-slate-700');
+    b.textContent=on?'🧠 Questions: ON':'🧠 Questions: OFF';});
+}
+function toggleQuestions(){
+  if(state.settings.questionsOn!==false){
+    requestPin({pin:QUESTIONS_PIN,title:'Turn Questions OFF',desc:'Enter the PIN to turn off questions for everything.',onOk:()=>setQuestions(false)});
+  }else setQuestions(true);
+}
+function setQuestions(on){state.settings.questionsOn=on;addLog('TC',on?'Questions ON':'Questions OFF',on?'Students answer a question to check out':'Checkouts need no question');saveState();renderQToggle();playSound(on?'success':'pop');showToast(on?'🧠 Questions are ON':'Questions are OFF for everything',on?'success':'info');}
+
+// ===================== OWNERS, TRANSFERS, RETURNS =====================
+function allStudentIds(){
+  const s=new Set(Object.keys(state.players));
+  state.markers.forEach(m=>m.holder&&s.add(m.holder));
+  state.items.forEach(i=>[...i.active,...i.waitlist].forEach(p=>s.add(p.initials)));
+  s.delete('TC');s.delete('?');return [...s].sort();
+}
+function ownerSelect(excludeId,onchangeJs){
+  return `<select onchange="${onchangeJs}" class="px-2.5 py-2 rounded-xl border-2 border-indigo-200 bg-white text-xs font-bold outline-none focus:border-indigo-500 max-w-[11rem]">
+    <option value="">Swap item to…</option>${allStudentIds().filter(i=>i!==excludeId).map(i=>`<option value="${esc(i)}">${esc(((state.players[i]||{}).emoji||'')+' '+i)}</option>`).join('')}</select>`;
+}
+function transferMarker(code,newId){
+  if(!newId)return;const m=state.markers.find(x=>x.code===code);if(!m||m.holder===newId)return;
+  const held=state.markers.filter(x=>x.holder===newId).length;
+  if(held>=MAX_HELD){playSound('buzz');showToast(`${newId} already has ${MAX_HELD} markers!`,'warn');refreshViews();return;}
+  const old=m.holder;m.holder=newId;m.timestamp=nowStamp();
+  addLog(newId,'Marker Transfer',`#${code} moved from ${old||'—'} to ${newId}`,[old,newId]);
+  playSound('success');showToast(`#${code} now belongs to ${who(newId,true)}!`);closeModal('actionModal');refreshViews();
+}
+function promoteWaitlist(item){
+  const promoted=[];
+  while(item.waitlist.length){const n=item.waitlist[0],used=item.active.reduce((a,p)=>a+(p.qty||1),0);if(used+(n.qty||1)>item.maxGroup)break;item.waitlist.shift();item.active.push({initials:n.initials,qty:n.qty,time:nowStamp()});promoted.push(n.initials);}
+  if(promoted.length)showToast(`${promoted.join(', ')} moved up to ${item.name}! 🎉`);
+  return promoted;
+}
+function returnItemPerson(itemId,id,quiet){
+  const item=state.items.find(i=>i.id===itemId);if(!item)return;
+  const before=item.active.length;item.active=item.active.filter(p=>p.initials!==id);
+  const wasWaiting=item.waitlist.some(p=>p.initials===id);item.waitlist=item.waitlist.filter(p=>p.initials!==id);
+  if(before===item.active.length&&!wasWaiting)return;
+  addLog(id,before!==item.active.length?'Returned Item':'Left Waitlist',item.name);
+  promoteWaitlist(item);
+  if(!quiet){playSound('pop');showToast(`${who(id,true)} returned ${item.name}`);refreshViews();}
+}
+function transferItem(itemId,fromId,newId){
+  if(!newId)return;const item=state.items.find(i=>i.id===itemId);if(!item)return;
+  if([...item.active,...item.waitlist].some(p=>p.initials===newId)){playSound('buzz');showToast(`${newId} is already on ${item.name}!`,'warn');refreshViews();return;}
+  const e=item.active.find(p=>p.initials===fromId);if(!e)return;
+  e.initials=newId;e.time=nowStamp();
+  addLog(newId,'Item Transfer',`${item.name} moved from ${fromId} to ${newId}`,[fromId,newId]);
+  playSound('success');showToast(`${item.name} now belongs to ${who(newId,true)}!`);refreshViews();
+}
+function holdingsOf(id){
+  return {markers:sortedMarkers().filter(m=>m.holder===id),
+    items:state.items.filter(i=>i.active.some(p=>p.initials===id)),
+    waiting:state.items.filter(i=>i.waitlist.some(p=>p.initials===id))};
+}
+function returnAllFor(id){
+  const h=holdingsOf(id),n=h.markers.length+h.items.length+h.waiting.length;if(!n)return;
+  if(!confirm(`Return everything ${id} has? (${h.markers.length} marker${h.markers.length===1?'':'s'}, ${h.items.length} item${h.items.length===1?'':'s'})`))return;
+  h.markers.forEach(m=>returnMarker(m.code,true));
+  h.items.concat(h.waiting).forEach(i=>returnItemPerson(i.id,id,true));
+  addLog(id,'Returned Everything',`${h.markers.map(m=>'#'+m.code).concat(h.items.map(i=>i.name)).join(', ')||'waitlist spots'}`);
+  playSound('success');confetti(innerWidth/2,innerHeight/2,60,.7);showToast(`${who(id,true)} returned everything! 🙌`);refreshViews();
+}
+function openMarkerAction(code){
+  const m=state.markers.find(x=>x.code===code);if(!m||!m.holder)return;
+  const tc=isLightHex(m.hex)?'text-slate-900':'text-white';
+  document.getElementById('actionBody').innerHTML=`
+    <div class="h-20 rounded-2xl flex items-center justify-center font-game text-4xl font-bold ${tc}" style="background:${esc(m.hex)}">#${esc(m.code)}</div>
+    <div class="text-center mt-3"><div class="text-sm text-slate-500">Checked out by</div><div class="font-game text-3xl font-bold">${who(m.holder)}</div><div class="text-xs text-slate-400">since ${esc(m.timestamp||'')}</div></div>
+    <div class="grid grid-cols-2 gap-2 mt-4">
+      <button onclick="returnMarker(${jsArg(code)});closeModal('actionModal')" class="py-3 rounded-2xl bg-amber-400 text-slate-900 font-extrabold active:scale-95 transition">↩️ Return</button>
+      <button onclick="closeModal('actionModal');openSwapModal();swapPick(${jsArg(m.holder)});swapChoose(${jsArg(code)})" class="py-3 rounded-2xl bg-gradient-to-r from-pink-500 to-orange-400 text-white font-extrabold active:scale-95 transition">🎨 Swap Color</button>
+    </div>
+    <div class="mt-3 flex items-center justify-between gap-2 bg-indigo-50 rounded-2xl p-3"><span class="text-xs font-extrabold text-indigo-800">🔁 New owner:</span>${ownerSelect(m.holder,`transferMarker(${jsArg(code)},this.value)`)}</div>`;
+  openModal('actionModal');playSound('click');
+}
+function updateOutBadge(){const n=state.markers.filter(m=>m.holder).length,b=document.getElementById('outBadge');if(!b)return;b.textContent=n;b.classList.toggle('hidden',!n);}
+function refreshViews(){saveState();renderMarkers(false);renderOut();renderStudents();renderGames();updateQueueBadge();if(!document.getElementById('tab-leaders').classList.contains('hidden'))renderLeaders();if(!document.getElementById('tab-admin').classList.contains('hidden'))renderAdmin();}
+
+// ===================== CHECKED OUT TAB =====================
+function renderOut(){
+  const outM=sortedMarkers().filter(m=>m.holder);
+  const outI=[];state.items.forEach(i=>i.active.forEach(p=>outI.push({item:i,p})));
+  const people=new Set(outM.map(m=>m.holder).concat(outI.map(x=>x.p.initials)));
+  document.getElementById('glMarkers').textContent=`${outM.length}/${state.markers.length}`;
+  document.getElementById('glPeople').textContent=people.size;
+  document.getElementById('glItems').textContent=outI.length;
+  document.getElementById('glanceGrid').innerHTML=outM.length?outM.map(m=>{const tc=isLightHex(m.hex)?'text-slate-900':'text-white';
+    return `<button onclick="openMarkerAction(${jsArg(m.code)})" class="rounded-2xl border-2 border-slate-200 bg-white overflow-hidden text-center active:scale-95 transition hover:shadow-md">
+      <div class="h-8 flex items-center justify-center font-extrabold text-sm ${tc}" style="background:${esc(m.hex)}">${esc(m.code)}</div>
+      <div class="py-1 text-xs font-extrabold text-slate-800 whitespace-nowrap">${who(m.holder)}</div></button>`;}).join('')
+    :`<div class="col-span-full text-center py-6 text-slate-400 font-semibold">No markers checked out right now. 🎉</div>`;
+  const rows=outM.map(m=>{const tc=isLightHex(m.hex)?'text-slate-900':'text-white';return `
+    <div class="flex flex-wrap items-center gap-3 p-2.5 rounded-2xl bg-slate-50 border border-slate-100">
+      <div class="w-16 h-9 rounded-xl flex items-center justify-center font-extrabold text-sm ${tc}" style="background:${esc(m.hex)}">${esc(m.code)}</div>
+      <div class="flex-1 min-w-[7rem]"><div class="font-extrabold">${who(m.holder)}</div><div class="text-[11px] text-slate-400">Marker • since ${esc(m.timestamp||'')}</div></div>
+      ${ownerSelect(m.holder,`transferMarker(${jsArg(m.code)},this.value)`)}
+      <button onclick="returnMarker(${jsArg(m.code)})" class="px-3 py-2 rounded-xl bg-amber-400 text-slate-900 text-xs font-extrabold active:scale-95">↩️ Return</button>
+    </div>`;}).concat(outI.map(({item,p})=>`
+    <div class="flex flex-wrap items-center gap-3 p-2.5 rounded-2xl bg-indigo-50/60 border border-indigo-100">
+      <div class="w-16 h-9 rounded-xl bg-white flex items-center justify-center text-xl">${esc(item.emoji||'🎲')}</div>
+      <div class="flex-1 min-w-[7rem]"><div class="font-extrabold">${who(p.initials)}${p.qty>1?` <span class="text-xs text-slate-500">(group of ${p.qty})</span>`:''}</div><div class="text-[11px] text-slate-400">${esc(item.name)} • since ${esc(p.time||'')}</div></div>
+      ${ownerSelect(p.initials,`transferItem(${jsArg(item.id)},${jsArg(p.initials)},this.value)`)}
+      <button onclick="returnItemPerson(${jsArg(item.id)},${jsArg(p.initials)})" class="px-3 py-2 rounded-xl bg-amber-400 text-slate-900 text-xs font-extrabold active:scale-95">↩️ Return</button>
+    </div>`));
+  document.getElementById('outList').innerHTML=rows.join('')||`<div class="text-center py-6 text-slate-400 font-semibold">Nothing is checked out.</div>`;
+  updateOutBadge();
+}
+
+// ===================== STUDENTS TAB =====================
+let studentFilter='holding';const openHistory=new Set();
+function setStudentFilter(f){studentFilter=f;playSound('click');renderStudents();}
+function renderStudents(){
+  document.querySelectorAll('.sf-btn').forEach(b=>{b.className=`sf-btn px-3 py-2 rounded-lg text-xs font-bold ${b.dataset.sf===studentFilter?'bg-white text-slate-900 shadow-sm':'text-slate-600'}`;});
+  const q=(document.getElementById('studentSearch').value||'').trim().toUpperCase();
+  let ids=allStudentIds().map(id=>({id,h:holdingsOf(id),p:state.players[id]||{}}));
+  ids.forEach(x=>x.n=x.h.markers.length+x.h.items.length+x.h.waiting.length);
+  if(studentFilter==='holding'&&!q)ids=ids.filter(x=>x.n>0);
+  if(q)ids=ids.filter(x=>x.id.includes(q)||(x.p.emoji&&q.includes(x.p.emoji)));
+  ids.sort((a,b)=>(b.n>0)-(a.n>0)||a.id.localeCompare(b.id));
+  const el=document.getElementById('studentList');
+  if(!ids.length){el.innerHTML=`<div class="col-span-full text-center py-10 text-slate-400 font-semibold">${q?'No student matches that search.':studentFilter==='holding'?'Nobody has anything checked out. Tap “All” to see everyone.':'No students yet.'}</div>`;return;}
+  el.innerHTML=ids.map(({id,h,p,n})=>{
+    const hist=state.logs.filter(l=>l.initials===id||(l.ids||[]).includes(id));
+    const count=a=>hist.filter(l=>l.action===a).length;
+    const open=openHistory.has(id);
+    return `<div class="bg-white/95 rounded-3xl border-2 ${n?'border-amber-200':'border-slate-200'} shadow-sm p-4 space-y-3">
+      <div class="flex items-center gap-3">
+        <button onclick="openEmojiPicker(${jsArg(id)})" title="Change emoji" class="w-16 h-16 rounded-2xl bg-gradient-to-br from-indigo-50 to-pink-50 text-4xl flex items-center justify-center shrink-0 active:scale-90 transition">${p.emoji||'🙂'}</button>
+        <div class="flex-1 min-w-0">
+          <div class="font-game text-3xl font-bold leading-none">${esc(id)}</div>
+          <div class="text-[11px] font-bold text-slate-500 mt-1">Lv ${levelFromXP(p.xp||0)} • ${p.xp||0} XP • 🖍️ ${h.markers.length}/3</div>
+        </div>
+        ${n?`<button onclick="returnAllFor(${jsArg(id)})" class="px-3 py-2.5 rounded-2xl bg-amber-400 text-slate-900 text-xs font-extrabold active:scale-95 transition whitespace-nowrap">↩️ Return All (${h.markers.length+h.items.length})</button>`:''}
+      </div>
+      ${n?`<div class="space-y-1.5">
+        ${h.markers.map(m=>{const tc=isLightHex(m.hex)?'text-slate-900':'text-white';return `<div class="flex items-center gap-2">
+          <div class="w-14 h-8 rounded-lg flex items-center justify-center font-extrabold text-xs ${tc}" style="background:${esc(m.hex)}">${esc(m.code)}</div>
+          <div class="flex-1"></div>${ownerSelect(id,`transferMarker(${jsArg(m.code)},this.value)`)}
+          <button onclick="returnMarker(${jsArg(m.code)})" class="px-2.5 py-1.5 rounded-lg bg-amber-100 text-amber-900 text-xs font-extrabold">↩️ Return</button></div>`;}).join('')}
+        ${h.items.map(i=>`<div class="flex items-center gap-2">
+          <div class="h-8 px-2 rounded-lg bg-indigo-50 flex items-center gap-1 text-xs font-bold"><span>${esc(i.emoji||'🎲')}</span>${esc(i.name)}</div>
+          <div class="flex-1"></div>${ownerSelect(id,`transferItem(${jsArg(i.id)},${jsArg(id)},this.value)`)}
+          <button onclick="returnItemPerson(${jsArg(i.id)},${jsArg(id)})" class="px-2.5 py-1.5 rounded-lg bg-amber-100 text-amber-900 text-xs font-extrabold">↩️ Return</button></div>`).join('')}
+        ${h.waiting.map(i=>`<div class="text-xs font-bold text-amber-700">⏳ Waiting for ${esc(i.name)}</div>`).join('')}
+      </div>`:`<div class="text-xs text-slate-400 font-semibold">Nothing checked out right now.</div>`}
+      <div class="flex flex-wrap gap-1.5 text-[10px] font-extrabold">
+        <span class="px-2 py-1 rounded-lg bg-emerald-50 text-emerald-700">✅ ${count('Marker Checkout')+count('Game/Item Sign-Up')} checkouts</span>
+        <span class="px-2 py-1 rounded-lg bg-amber-50 text-amber-700">↩️ ${count('Marker Return')+count('Returned Item')} returns</span>
+        <span class="px-2 py-1 rounded-lg bg-pink-50 text-pink-700">🎨 ${count('Marker Swap')} swaps</span>
+        <span class="px-2 py-1 rounded-lg bg-indigo-50 text-indigo-700">🔁 ${count('Marker Transfer')+count('Item Transfer')} moves</span>
+      </div>
+      <button onclick="toggleHistory(${jsArg(id)})" class="w-full py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold">${open?'▲ Hide':'▼ Show'} History (${hist.length})</button>
+      ${open?`<div class="max-h-64 overflow-y-auto space-y-1 pr-1">${hist.map(l=>`<div class="flex gap-2 text-xs border-b border-slate-100 py-1.5">
+        <span class="text-slate-400 whitespace-nowrap w-24 shrink-0">${esc(l.time)}</span><span class="font-extrabold whitespace-nowrap">${esc(l.action)}</span><span class="text-slate-600">${esc(l.details)}</span></div>`).join('')||'<div class="text-xs text-slate-400">No history yet.</div>'}</div>`:''}
+    </div>`;}).join('');
+}
+function toggleHistory(id){openHistory.has(id)?openHistory.delete(id):openHistory.add(id);playSound('click');renderStudents();}
 
 // ===================== QUESTION BANK =====================
 let QBANK=[],bankSource='snapshot',bankError='';
@@ -792,7 +1067,7 @@ function pickQuestion(level){
 }
 
 // ===================== UI HELPERS =====================
-const TABS=['markers','games','vote','leaders','admin'];
+const TABS=['markers','out','students','games','vote','leaders','admin'];
 function switchTab(tabId){
   playSound('click');
   TABS.forEach(t=>document.getElementById(`tab-${t}`).classList.toggle('hidden',t!==tabId));
@@ -801,7 +1076,7 @@ function switchTab(tabId){
     btn.className=`tab-btn whitespace-nowrap px-4 py-2.5 rounded-xl text-sm font-bold flex items-center gap-2 ${a?'bg-gradient-to-r from-indigo-600 to-purple-600 text-white shadow-md shadow-indigo-200':'bg-slate-100 text-slate-700 hover:bg-slate-200'}`;
   });
   updateStickyBar();
-  ({markers:()=>renderMarkers(true),games:renderGames,vote:renderVotes,leaders:renderLeaders,admin:renderAdmin})[tabId]();
+  ({markers:()=>renderMarkers(true),out:renderOut,students:renderStudents,games:renderGames,vote:renderVotes,leaders:renderLeaders,admin:renderAdmin})[tabId]();
 }
 let toastTimer=null;
 function showToast(msg,type='success'){
@@ -826,23 +1101,23 @@ function renderMarkers(animate=false,justSelected=null){
   document.getElementById('statTotalMarkers').textContent=total;
   document.getElementById('statAvailMarkers').textContent=total-out;
   document.getElementById('statOutMarkers').textContent=out;
-  const filtered=state.markers.filter(m=>{
+  const filtered=sortedMarkers().filter(m=>{
     if(q&&!m.code.toUpperCase().includes(q))return false;
     if(currentMarkerFilter==='available'&&m.holder)return false;
     if(currentMarkerFilter==='out'&&!m.holder)return false;return true;});
   document.getElementById('markersGrid').innerHTML=filtered.map((m,i)=>{
-    const isOut=!!m.holder,isSel=selectedMarkers.includes(m.code),textCol=isLightHex(m.hex)?'text-slate-900':'text-white';
-    const style=animate?`animation-delay:${Math.min(i,40)*12}ms`:'animation:none';
-    return `<div class="marker-card ${justSelected===m.code?'sel':''} rounded-2xl p-2 border-2 flex flex-col items-center justify-between min-h-[104px] select-none ${
-      isSel?'border-indigo-600 bg-indigo-50 ring-2 ring-indigo-300 shadow-lg':isOut?'border-amber-300 bg-amber-50/80':'border-slate-200 bg-white hover:border-indigo-300 shadow-sm cursor-pointer'}"
-      style="${justSelected===m.code?'':style}" ${isOut?'':`onclick="toggleMarkerSelect('${esc(m.code)}')"`}>
-      <div class="w-full h-9 rounded-xl flex items-center justify-center font-extrabold text-xs shadow-inner ${textCol}" style="background-color:${esc(m.hex)}">${esc(m.code)}</div>
-      ${isOut?`<div class="text-center mt-1.5 w-full"><div class="text-[11px] font-extrabold text-amber-900">${esc(m.holder)}</div><div class="text-[9px] text-amber-700 leading-tight truncate">${esc(m.timestamp||'')}</div>
-        <button onclick="event.stopPropagation();returnMarker('${esc(m.code)}')" class="mt-1 w-full py-1 rounded-lg bg-amber-500 hover:bg-amber-600 text-white text-[10px] font-extrabold">Return</button></div>`
-      :`<div class="mt-2 text-[10px] font-bold ${isSel?'text-indigo-700':'text-emerald-600'}">${isSel?'✓ Selected':'Available'}</div>`}
-    </div>`;}).join('')||`<div class="col-span-full text-center py-12 text-slate-400 font-semibold">No markers match your filter.</div>`;
-  updateStickyBar();
+    const isOut=!!m.holder,isSel=selectedMarkers.includes(m.code),tc=isLightHex(m.hex)?'text-slate-900':'text-white';
+    const style=(animate&&justSelected!==m.code)?`animation-delay:${Math.min(i,60)*8}ms;`:'animation:none;';
+    return `<button onclick="markerTap(${jsArg(m.code)})" class="marker-card ${justSelected===m.code?'sel':''} relative h-14 rounded-xl border-2 flex flex-col items-center justify-center select-none overflow-hidden ${
+      isSel?'border-indigo-600 ring-4 ring-indigo-300 shadow-lg z-10':isOut?'border-amber-300':'border-white/70 shadow-sm hover:shadow-md'}" style="${style}background-color:${esc(m.hex)}">
+      ${isOut?`<span class="absolute inset-0 bg-white/80"></span>`:''}
+      <span class="relative font-extrabold text-sm leading-none ${isOut?'text-slate-500 line-through decoration-2':tc}">${esc(m.code)}</span>
+      ${isOut?`<span class="relative mt-0.5 text-[10px] font-extrabold text-amber-800 leading-none whitespace-nowrap">${who(m.holder)}</span>`:''}
+      ${isSel?`<span class="absolute -top-0.5 -right-0.5 w-5 h-5 rounded-full bg-indigo-600 text-white text-[11px] font-bold flex items-center justify-center">✓</span>`:''}
+    </button>`;}).join('')||`<div class="col-span-full text-center py-12 text-slate-400 font-semibold">No markers match your filter.</div>`;
+  updateStickyBar();updateOutBadge();
 }
+function markerTap(code){const m=state.markers.find(x=>x.code===code);if(!m)return;if(m.holder)openMarkerAction(code);else toggleMarkerSelect(code);}
 function toggleMarkerSelect(code){
   const idx=selectedMarkers.indexOf(code);
   if(idx>-1){selectedMarkers.splice(idx,1);playSound('click');}
@@ -863,12 +1138,13 @@ function updateStickyBar(){
 function startMarkerCheckout(){
   if(!selectedMarkers.length)return;
   pendingAction={kind:'markers',codes:[...selectedMarkers]};
-  openInitialsPrompt(`Check Out ${selectedMarkers.length} Marker${selectedMarkers.length>1?'s':''}`,`Selected: ${selectedMarkers.join(', ')}. Enter your 2-letter initials.`,false);
+  openInitialsPrompt(`Check Out ${selectedMarkers.length} Marker${selectedMarkers.length>1?'s':''}`,`Selected: ${selectedMarkers.join(', ')}. Enter your 3-character code.`,false);
 }
-function returnMarker(code){
-  const m=state.markers.find(x=>x.code===code);if(!m)return;
+function returnMarker(code,quiet){
+  const m=state.markers.find(x=>x.code===code);if(!m||!m.holder)return;
   const old=m.holder;m.holder=null;m.timestamp=null;
-  addLog(old||'?','Marker Return',`Returned marker #${code}`);playSound('pop');showToast(`Marker #${code} returned! Thanks ${old||''} 🙌`);renderMarkers();
+  addLog(old,'Marker Return',`Returned marker #${code}`);
+  if(!quiet){playSound('pop');showToast(`Marker #${code} returned! Thanks ${old} 🙌`);refreshViews();}
 }
 function openAddMarkerModal(){playSound('click');document.getElementById('addMarkerCode').value='';openModal('addMarkerModal');}
 function saveNewMarker(){
@@ -913,14 +1189,14 @@ function renderSignupSheet(){
     const n=item.active.reduce((a,p)=>a+(p.qty||1),0);
     return `<div class="border border-slate-200 rounded-2xl p-3.5 bg-slate-50/70 space-y-2">
       <div class="flex items-center justify-between gap-2"><div class="font-extrabold text-sm flex items-center gap-2"><span>${esc(item.emoji||'🎲')}</span> ${esc(item.name)}</div><span class="text-xs font-bold text-slate-500">${n}/${item.maxGroup}</span></div>
-      <div class="flex flex-wrap gap-1.5">${item.active.length?item.active.map(p=>`<span class="px-2.5 py-1 rounded-xl bg-emerald-100 text-emerald-900 text-xs font-bold">${esc(p.initials)}${p.qty>1?` (×${p.qty})`:''} • <span class="font-normal opacity-80">${esc(p.time)}</span></span>`).join(''):`<span class="text-xs text-slate-400 font-medium">Open — ready for players!</span>`}</div>
-      ${item.waitlist.length?`<div class="pt-1.5 border-t border-slate-200 flex flex-wrap items-center gap-1.5"><span class="text-[11px] font-extrabold text-amber-700 uppercase">Waitlist:</span>${item.waitlist.map((w,idx)=>`<span class="px-2 py-0.5 rounded-lg bg-amber-100 text-amber-900 text-xs font-bold">#${idx+1} ${esc(w.initials)}${w.qty>1?` (×${w.qty})`:''}</span>`).join('')}</div>`:''}
+      <div class="flex flex-wrap gap-1.5">${item.active.length?item.active.map(p=>`<span class="px-2.5 py-1 rounded-xl bg-emerald-100 text-emerald-900 text-xs font-bold">${who(p.initials)}${p.qty>1?` (×${p.qty})`:''} • <span class="font-normal opacity-80">${esc(p.time)}</span></span>`).join(''):`<span class="text-xs text-slate-400 font-medium">Open — ready for players!</span>`}</div>
+      ${item.waitlist.length?`<div class="pt-1.5 border-t border-slate-200 flex flex-wrap items-center gap-1.5"><span class="text-[11px] font-extrabold text-amber-700 uppercase">Waitlist:</span>${item.waitlist.map((w,idx)=>`<span class="px-2 py-0.5 rounded-lg bg-amber-100 text-amber-900 text-xs font-bold">#${idx+1} ${who(w.initials)}${w.qty>1?` (×${w.qty})`:''}</span>`).join('')}</div>`:''}
     </div>`;}).join('');
 }
 function renderPingPongBracket(){
   const pp=state.items.find(i=>i.isPingPong),slots=[];
   if(pp)pp.active.forEach(p=>{for(let i=0;i<(p.qty||1);i++)slots.push(p.initials);});
-  const s=[0,1,2,3].map(i=>slots[i]?esc(slots[i]):'<span class="opacity-50">Open</span>');
+  const s=[0,1,2,3].map(i=>slots[i]?who(slots[i]):'<span class="opacity-50">Open</span>');
   document.getElementById('pingPongBracket').innerHTML=`
     <div class="bg-white/10 rounded-2xl p-3.5 border border-white/15"><div class="text-[11px] font-extrabold uppercase tracking-wider text-cyan-300 mb-2">Team A</div><div class="grid grid-cols-2 gap-2"><div class="bg-white/15 rounded-xl py-2.5 text-center font-game font-bold">${s[0]}</div><div class="bg-white/15 rounded-xl py-2.5 text-center font-game font-bold">${s[1]}</div></div></div>
     <div class="text-center font-game text-lg font-bold tracking-widest text-amber-300">VS</div>
@@ -930,16 +1206,16 @@ function startItemAction(itemId,mode){
   const item=state.items.find(i=>i.id===itemId);if(!item)return;
   pendingAction={kind:'item',itemId,mode};
   openInitialsPrompt(mode==='keep'?`Claim: ${item.name}`:(mode==='waitlist'?`Join Waitlist: ${item.name}`:`Sign Up: ${item.name}`),
-    mode==='keep'?'Keep it! Enter your 2-letter initials to log your claim.':'Enter 2-letter initials and group size.',mode!=='keep'&&item.maxGroup>1);
+    mode==='keep'?'Keep it! Enter your 3-character code to log your claim.':'Enter your 3-character code and group size.',mode!=='keep'&&item.maxGroup>1);
 }
 function returnItemAll(itemId){
   const item=state.items.find(i=>i.id===itemId);if(!item)return;
-  const old=item.active.map(a=>a.initials).join(', ');item.active=[];
+  const old=item.active.map(a=>a.initials).join(', ');item._lastIds=item.active.map(a=>a.initials);item.active=[];
   let promoted=[];
   while(item.waitlist.length){const n=item.waitlist[0],used=item.active.reduce((a,p)=>a+(p.qty||1),0);if(used+(n.qty||1)>item.maxGroup)break;item.waitlist.shift();item.active.push({initials:n.initials,qty:n.qty,time:nowStamp()});promoted.push(n.initials);}
   if(promoted.length){showToast(`${promoted.join(', ')} moved up to play ${item.name}! 🎉`);confetti(innerWidth/2,innerHeight/3,60,.8);playSound('success');}
   else{showToast(`${item.name} is now open!`);playSound('pop');}
-  addLog(old||'?','Returned Item',`Finished/returned ${item.name}`);renderGames();
+  addLog(old||'?','Returned Item',`Finished/returned ${item.name}`,item._lastIds||[]);refreshViews();
 }
 function openUploadItemModal(){playSound('click');uploadedImageDataUrl=null;document.getElementById('uploadPreviewBox').innerHTML='📦';document.getElementById('newItemName').value='';document.getElementById('newItemImage').value='';openModal('uploadItemModal');}
 function previewUploadedImage(e){
@@ -974,29 +1250,35 @@ function selectModalQty(q,silent){
   document.querySelectorAll('.qty-btn').forEach((b,i)=>{b.className=`qty-btn py-3 rounded-2xl font-game font-bold text-xl border-2 ${i+1===q?'border-indigo-600 bg-indigo-50 text-indigo-700':'border-slate-200 text-slate-700'}`;});
 }
 function confirmInitialsModal(){
-  const initials=document.getElementById('modalInitialsInput').value.trim().toUpperCase(),err=document.getElementById('initialsError');
-  if(!/^[A-Z]{2}$/.test(initials)){err.textContent='Please enter EXACTLY 2 letters (First & Last initial).';err.classList.remove('hidden');playSound('buzz');document.querySelector('#initialsModal .modal-panel').classList.add('shake');setTimeout(()=>document.querySelector('#initialsModal .modal-panel').classList.remove('shake'),500);return;}
+  const id=cleanId(document.getElementById('modalInitialsInput').value),err=document.getElementById('initialsError');
+  const fail=msg=>{err.innerHTML=msg;err.classList.remove('hidden');playSound('buzz');const pn=document.querySelector('#initialsModal .modal-panel');pn.classList.remove('shake');void pn.offsetWidth;pn.classList.add('shake');};
+  if(!validId(id))return fail('Please enter EXACTLY 3 characters (letters, numbers or symbols).');
   if(pendingAction.kind==='markers'){
-    const held=state.markers.filter(m=>m.holder===initials).length,want=pendingAction.codes.length;
-    if(held+want>MAX_HELD){
-      const left=Math.max(0,MAX_HELD-held);
-      err.innerHTML=`${esc(initials)} already has ${held} marker${held===1?'':'s'}. ${left?`You can check out ${left} more.`:'Return one first,'} Or use <b>🔄 Swap / Return</b> to trade a color!`;
-      err.classList.remove('hidden');playSound('buzz');return;
-    }
+    const held=state.markers.filter(m=>m.holder===id).length,want=pendingAction.codes.length;
+    if(held+want>MAX_HELD){const left=Math.max(0,MAX_HELD-held);
+      return fail(`${esc(id)} already has ${held} marker${held===1?'':'s'}. ${left?`You can check out ${left} more.`:'Return one first,'} Or use <b>🔄 Swap / Return</b> to trade a color!`);}
   }
   if(pendingAction.kind==='item'){
     const item=state.items.find(i=>i.id===pendingAction.itemId);
-    if(item&&pendingAction.mode!=='keep'&&[...item.active,...item.waitlist].some(p=>p.initials===initials)){err.textContent=`${initials} is already signed up for this!`;err.classList.remove('hidden');playSound('buzz');return;}
-    if(item&&pendingAction.mode==='checkout'){const used=item.active.reduce((a,p)=>a+(p.qty||1),0);if(used+modalSelectedQty>item.maxGroup){err.textContent=`Only ${item.maxGroup-used} spot${item.maxGroup-used===1?'':'s'} left!`;err.classList.remove('hidden');playSound('buzz');return;}}
+    if(item&&pendingAction.mode!=='keep'&&[...item.active,...item.waitlist].some(p=>p.initials===id))return fail(`${esc(id)} is already signed up for this!`);
+    if(item&&pendingAction.mode==='checkout'){const used=item.active.reduce((a,p)=>a+(p.qty||1),0);if(used+modalSelectedQty>item.maxGroup)return fail(`Only ${item.maxGroup-used} spot${item.maxGroup-used===1?'':'s'} left!`);}
   }
-  pendingAction.initials=initials;pendingAction.qty=modalSelectedQty;closeModal('initialsModal');
+  pendingAction.initials=id;pendingAction.qty=modalSelectedQty;closeModal('initialsModal');
+  ensureEmoji(id,proceedAfterId);
+}
+function proceedAfterId(){
+  if(!pendingAction)return;
+  const id=pendingAction.initials;
   if(pendingAction.kind==='item'&&pendingAction.mode==='keep'){
     const item=state.items.find(i=>i.id===pendingAction.itemId);
-    getPlayer(initials);addLog(initials,'Keep It Claim',`Claimed ${item.name} (No return needed)`);
-    playSound('coin');confetti(innerWidth/2,innerHeight/2,50,.7);showToast(`${initials} claimed ${item.name}! ✨`);pendingAction=null;return;
+    getPlayer(id);addLog(id,'Keep It Claim',`Claimed ${item.name} (No return needed)`);
+    playSound('coin');confetti(innerWidth/2,innerHeight/2,50,.7);showToast(`${who(id,true)} claimed ${item.name}! ✨`);pendingAction=null;refreshViews();return;
   }
   const scale=pendingAction.kind==='markers'?pendingAction.codes.length:pendingAction.qty;
   pendingAction.level=scale>=3?3:(scale===2?2:1);
+  if(!state.settings.questionsOn){
+    currentQ=null;pendingAction.skipped='off';playSound('coin');confetti(innerWidth/2,innerHeight/2,60,.7);finalizePendingAction(true);return;
+  }
   showIntro();
 }
 
@@ -1086,10 +1368,14 @@ function submitAnswer(choice,btn){
   }
 }
 // ===================== TEACHER PIN SKIP =====================
-const TEACHER_PIN='0082';
-let pinEntry='';
+const TEACHER_PIN='0082',QUESTIONS_PIN='0000';
+let pinEntry='',pinReq=null;
+function requestPin(req){pinReq=req;pinEntry='';document.getElementById('pinTitle').textContent=req.title;document.getElementById('pinDesc').textContent=req.desc;renderPin();openModal('pinModal');playSound('click');}
 function openPin(){
-  if(answered)return;stopTimer();pinEntry='';renderPin();openModal('pinModal');playSound('click');
+  if(answered)return;stopTimer();
+  requestPin({pin:TEACHER_PIN,title:'Teacher PIN',desc:'Enter the PIN to skip this question.',
+    onOk:()=>{answered=true;playSound('coin');closeModal('mathModal');pendingAction.skipped=true;finalizePendingAction(true);},
+    onCancel:()=>{if(!answered&&+state.settings.timer)startTimer(true);}});
 }
 function renderPin(){
   document.getElementById('pinDots').innerHTML=[0,1,2,3].map(i=>`<span class="w-4 h-4 rounded-full ${i<pinEntry.length?'bg-indigo-600':'bg-slate-200'}"></span>`).join('');
@@ -1102,19 +1388,16 @@ function pinKey(k){
   renderPin();if(pinEntry.length===4)setTimeout(checkPin,150);
 }
 function checkPin(){
-  if(pinEntry===TEACHER_PIN){
-    closePin(false);answered=true;
-    playSound('coin');closeModal('mathModal');
-    pendingAction.skipped=true;finalizePendingAction(true);
-  }else{
-    playSound('buzz');const p=document.getElementById('pinPanel');p.classList.remove('shake');void p.offsetWidth;p.classList.add('shake');
-    pinEntry='';renderPin();
-  }
+  if(!pinReq)return;
+  if(pinEntry===pinReq.pin){const r=pinReq;pinReq=null;closeModal('pinModal');r.onOk&&r.onOk();}
+  else{playSound('buzz');const p=document.getElementById('pinPanel');p.classList.remove('shake');void p.offsetWidth;p.classList.add('shake');pinEntry='';renderPin();}
 }
-function closePin(resume){
-  closeModal('pinModal');
-  if(resume&&!answered&&+state.settings.timer)startTimer(true);
-}
+function closePin(){const r=pinReq;pinReq=null;closeModal('pinModal');r&&r.onCancel&&r.onCancel();}
+
+
+
+
+
 
 // ===================== SWAP / RETURN =====================
 const MAX_HELD=3;
@@ -1134,25 +1417,25 @@ function renderSwap(){
     const holders={};state.markers.forEach(m=>{if(m.holder)(holders[m.holder]=holders[m.holder]||[]).push(m);});
     const names=Object.keys(holders).sort();
     body.innerHTML=names.length?`<div class="grid grid-cols-2 sm:grid-cols-4 gap-3">${names.map((n,i)=>`
-      <button onclick="swapPick('${esc(n)}')" class="card-in p-3 rounded-2xl border-2 border-slate-200 hover:border-indigo-500 hover:bg-indigo-50 text-center active:scale-95 transition" style="animation-delay:${i*30}ms">
-        <div class="font-game text-3xl font-bold">${esc(n)}</div>
+      <button onclick="swapPick(${jsArg(n)})" class="card-in p-3 rounded-2xl border-2 border-slate-200 hover:border-indigo-500 hover:bg-indigo-50 text-center active:scale-95 transition" style="animation-delay:${i*30}ms">
+        <div class="text-3xl">${(state.players[n]||{}).emoji||'🙂'}</div><div class="font-game text-2xl font-bold">${esc(n)}</div>
         <div class="flex justify-center gap-1 mt-2">${holders[n].map(m=>`<span class="w-5 h-5 rounded-full border border-slate-300" style="background:${esc(m.hex)}"></span>`).join('')}</div>
         <div class="text-[11px] font-bold text-slate-500 mt-1">${holders[n].length} / ${MAX_HELD} markers</div>
       </button>`).join('')}</div>`
       :`<div class="text-center py-10 text-slate-400 font-semibold">Nobody has markers checked out right now.</div>`;
     return;
   }
-  const mine=state.markers.filter(m=>m.holder===swapPerson);
+  const mine=sortedMarkers().filter(m=>m.holder===swapPerson);
   // STEP 2: see what they have
   if(!swapOld){
-    title.textContent=`${swapPerson}'s Markers`;desc.textContent='Return one, or swap one for a new color.';
+    title.textContent=`${(state.players[swapPerson]||{}).emoji||''} ${swapPerson}'s Markers`;desc.textContent='Return one, or swap one for a new color.';
     if(!mine.length){swapPerson=null;return renderSwap();}
     body.innerHTML=`<div class="grid grid-cols-1 sm:grid-cols-3 gap-4">${mine.map((m,i)=>`
       <div class="card-in rounded-3xl border-2 border-slate-200 p-4 space-y-3" style="animation-delay:${i*60}ms">
         ${markerChip(m,true)}
         <div class="text-[11px] text-slate-500 text-center font-semibold">Since ${esc(m.timestamp||'')}</div>
-        <button onclick="swapChoose('${esc(m.code)}')" class="w-full py-3 rounded-2xl bg-gradient-to-r from-pink-500 to-orange-400 text-white font-extrabold text-sm active:scale-95 transition">🔄 Swap Color</button>
-        <button onclick="swapReturn('${esc(m.code)}')" class="w-full py-2.5 rounded-2xl bg-amber-100 text-amber-900 font-bold text-sm active:scale-95 transition">↩️ Return</button>
+        <button onclick="swapChoose(${jsArg(m.code)})" class="w-full py-3 rounded-2xl bg-gradient-to-r from-pink-500 to-orange-400 text-white font-extrabold text-sm active:scale-95 transition">🔄 Swap Color</button>
+        <button onclick="swapReturn(${jsArg(m.code)})" class="w-full py-2.5 rounded-2xl bg-amber-100 text-amber-900 font-bold text-sm active:scale-95 transition">↩️ Return</button>
       </div>`).join('')}</div>`;
     return;
   }
@@ -1166,8 +1449,8 @@ function renderSwap(){
 }
 function renderSwapGrid(){
   const q=(document.getElementById('swapSearch').value||'').trim().toUpperCase();
-  const avail=state.markers.filter(m=>!m.holder&&(!q||m.code.toUpperCase().includes(q)));
-  document.getElementById('swapGrid').innerHTML=avail.map(m=>`<button onclick="doSwap('${esc(m.code)}')" class="active:scale-90 transition">${markerChip(m)}</button>`).join('')||`<div class="col-span-full text-center py-6 text-slate-400 font-semibold">No available markers match.</div>`;
+  const avail=sortedMarkers().filter(m=>!m.holder&&(!q||m.code.toUpperCase().includes(q)));
+  document.getElementById('swapGrid').innerHTML=avail.map(m=>`<button onclick="doSwap(${jsArg(m.code)})" class="active:scale-90 transition">${markerChip(m)}</button>`).join('')||`<div class="col-span-full text-center py-6 text-slate-400 font-semibold">No available markers match.</div>`;
 }
 function swapPick(n){playSound('select',1);swapPerson=n;swapOld=null;renderSwap();}
 function swapChoose(code){playSound('select',2);swapOld=code;renderSwap();}
@@ -1180,26 +1463,26 @@ function doSwap(newCode){
   const ts=nowStamp();old.holder=null;old.timestamp=null;nw.holder=swapPerson;nw.timestamp=ts;
   addLog(swapPerson,'Marker Swap',`Swapped #${swapOld} → #${newCode}`);
   playSound('success');confetti(innerWidth/2,innerHeight/2,70,.8);showToast(`${swapPerson} swapped #${swapOld} for #${newCode}! 🎨`);
-  swapOld=null;selectedMarkers=selectedMarkers.filter(c=>c!==newCode);renderMarkers();renderSwap();
+  swapOld=null;selectedMarkers=selectedMarkers.filter(c=>c!==newCode);refreshViews();renderSwap();
 }
 
 function finalizePendingAction(passed){
   if(!pendingAction)return;
   const {kind,initials,qty,level}=pendingAction;
-  const qNote=pendingAction.skipped?'Teacher PIN skip':`TEKS ${currentQ.teks}`;
-  if(pendingAction.skipped)addLog(initials,'Teacher Skip',`Skipped TEKS ${currentQ.teks} with PIN`);
+  const qNote=pendingAction.skipped==='off'?'Questions off':pendingAction.skipped?'Teacher PIN skip':`TEKS ${currentQ.teks}`;
+  if(pendingAction.skipped===true)addLog(initials,'Teacher Skip',`Skipped TEKS ${currentQ.teks} with PIN`);
   if(!passed){
     const desc=kind==='markers'?`Markers: ${pendingAction.codes.join(', ')}`:`Item: ${(state.items.find(i=>i.id===pendingAction.itemId)||{}).name}`;
     state.retryQueue.push({id:Date.now(),initials,time:nowStamp(),reason:`Missed Level ${level} (${desc})`});
     addLog(initials,'Challenge Miss',`TEKS ${currentQ.teks} • Sent to end of line (${desc})`);
-    updateQueueBadge();pendingAction=null;return;
+    updateQueueBadge();pendingAction=null;refreshViews();return;
   }
   getPlayer(initials).checkouts++;
   if(kind==='markers'){
     const ts=nowStamp();
     pendingAction.codes.forEach(code=>{const m=state.markers.find(x=>x.code===code);if(m){m.holder=initials;m.timestamp=ts;}});
     addLog(initials,'Marker Checkout',`Checked out ${pendingAction.codes.join(', ')} (Lvl ${level}, ${qNote})`);
-    showToast(`${initials} checked out ${pendingAction.codes.join(', ')}! 🖍️`);
+    showToast(`${who(initials,true)} checked out ${pendingAction.codes.join(', ')}! 🖍️`);
     selectedMarkers=[];renderMarkers();
   }else{
     const item=state.items.find(i=>i.id===pendingAction.itemId);
@@ -1208,7 +1491,7 @@ function finalizePendingAction(passed){
       else{item.active.push({initials,qty,time:ts});addLog(initials,'Game/Item Sign-Up',`${item.name} (×${qty}, Lvl ${level}, ${qNote})`);showToast(`${initials} signed up for ${item.name}! 🎮`);}
       renderGames();}
   }
-  saveState();pendingAction=null;
+  saveState();pendingAction=null;refreshViews();
 }
 
 // ===================== VOTE =====================
@@ -1220,7 +1503,7 @@ function renderVotes(){
   const counts=VOTE_GAMES.map(g=>(state.votes[g.id]||[]).length),total=counts.reduce((a,b)=>a+b,0),max=Math.max(...counts);
   document.getElementById('totalVotesCount').textContent=total;
   const leaders=VOTE_GAMES.filter((g,i)=>counts[i]===max&&max>0),t=document.getElementById('leaderTitle'),s=document.getElementById('leaderSubtitle');
-  if(!total){t.textContent='Cast the First Vote!';s.textContent='Vote below with your 2-letter initials to decide what we play on the PS3.';}
+  if(!total){t.textContent='Cast the First Vote!';s.textContent='Vote below with your 3-character code to decide what we play on the PS3.';}
   else if(leaders.length===1){t.textContent=`${leaders[0].emoji} ${leaders[0].name} is Leading!`;s.textContent=`${max} of ${total} votes (${Math.round(max/total*100)}%)`;}
   else{t.textContent=`It's a Tie: ${leaders.map(l=>l.name).join(' & ')}!`;s.textContent=`Each tied leader has ${max} vote${max>1?'s':''}.`;}
   document.getElementById('voteOptionsGrid').innerHTML=VOTE_GAMES.map((g,i)=>{
@@ -1231,18 +1514,21 @@ function renderVotes(){
         <h3 class="font-game text-2xl font-bold">${g.name}</h3><p class="text-xs text-slate-500 mt-0.5">${g.desc}</p></div>
       <div class="space-y-2"><div class="flex items-center justify-between text-xs font-extrabold"><span class="text-slate-600">${voters.length} vote${voters.length===1?'':'s'}</span><span class="text-indigo-600">${pct}%</span></div>
         <div class="w-full h-4 rounded-full bg-slate-100 overflow-hidden"><div class="progress-bar-fill h-full rounded-full bg-gradient-to-r ${g.color}" style="width:${pct}%"></div></div>
-        <div class="flex flex-wrap gap-1 min-h-[22px]">${voters.map(v=>`<span class="px-2 py-0.5 rounded-md bg-slate-100 text-[10px] font-extrabold text-slate-600">${esc(v)}</span>`).join('')}</div></div>
+        <div class="flex flex-wrap gap-1 min-h-[22px]">${voters.map(v=>`<span class="px-2 py-0.5 rounded-md bg-slate-100 text-[10px] font-extrabold text-slate-600">${who(v)}</span>`).join('')}</div></div>
       <button onclick="castVote('${g.id}',this)" class="w-full py-3.5 rounded-2xl bg-slate-900 hover:bg-indigo-600 text-white font-extrabold text-sm active:scale-95 transition">Vote for ${g.name}</button>
     </div>`;}).join('');
 }
 function castVote(gameId,btn){
-  const initials=document.getElementById('voterInitials').value.trim().toUpperCase();
-  if(!/^[A-Z]{2}$/.test(initials)){playSound('buzz');showToast('Enter your 2-letter initials above first!','warn');document.getElementById('voterInitials').focus();return;}
-  if(Object.values(state.votes).some(l=>l.includes(initials))){playSound('buzz');showToast(`${initials} already voted!`,'warn');return;}
-  state.votes[gameId].push(initials);const g=VOTE_GAMES.find(x=>x.id===gameId),p=getPlayer(initials);p.votes++;awardXP(initials,5);
-  addLog(initials,'PSMove Vote',`Voted for ${g.name}`);
-  const r=btn.getBoundingClientRect();confetti(r.left+r.width/2,r.top,60,.8);floatText('+5 XP',r.left+r.width/2,r.top-10);playSound('coin');
-  document.getElementById('voterInitials').value='';showToast(`${initials} voted for ${g.name}!`);checkBadges(initials);saveState();renderVotes();
+  const id=cleanId(document.getElementById('voterInitials').value);
+  if(!validId(id)){playSound('buzz');showToast('Enter your 3-character code above first!','warn');document.getElementById('voterInitials').focus();return;}
+  if(Object.values(state.votes).some(l=>l.includes(id))){playSound('buzz');showToast(`${id} already voted!`,'warn');return;}
+  const r=btn.getBoundingClientRect();
+  ensureEmoji(id,()=>{
+    state.votes[gameId].push(id);const g=VOTE_GAMES.find(x=>x.id===gameId),p=getPlayer(id);p.votes++;awardXP(id,5);
+    addLog(id,'PSMove Vote',`Voted for ${g.name}`);
+    confetti(r.left+r.width/2,r.top,60,.8);floatText('+5 XP',r.left+r.width/2,r.top-10);playSound('coin');
+    document.getElementById('voterInitials').value='';showToast(`${who(id,true)} voted for ${g.name}!`);checkBadges(id);saveState();renderVotes();
+  });
 }
 
 // ===================== LEADERS =====================
@@ -1252,7 +1538,7 @@ function renderLeaders(){
   document.getElementById('statCorrect').textContent=list.reduce((a,p)=>a+p.correct,0);
   const top=list.slice(0,3),order=[1,0,2],heights=['h-28','h-36','h-24'],medals=['🥇','🥈','🥉'],cols=['from-amber-300 to-yellow-500','from-slate-200 to-slate-400','from-orange-300 to-amber-600'];
   document.getElementById('podium').innerHTML=order.map((i,k)=>{const p=top[i];return `<div class="text-center card-in" style="animation-delay:${k*120}ms">
-    ${p?`<div class="text-4xl mb-1">${medals[i]}</div><div class="font-game text-2xl font-bold">${esc(p.ini)}</div><div class="text-xs font-bold text-slate-500 mb-2">${p.xp} XP • Lv ${levelFromXP(p.xp)}</div>`:'<div class="text-sm text-slate-300 font-bold mb-2">—</div>'}
+    ${p?`<div class="text-4xl mb-1">${medals[i]}</div><div class="font-game text-2xl font-bold">${who(p.ini)}</div><div class="text-xs font-bold text-slate-500 mb-2">${p.xp} XP • Lv ${levelFromXP(p.xp)}</div>`:'<div class="text-sm text-slate-300 font-bold mb-2">—</div>'}
     <div class="${heights[k]} rounded-t-3xl bg-gradient-to-b ${cols[i]} shadow-inner flex items-start justify-center pt-3 font-game text-3xl font-bold text-white/90">${i+1}</div></div>`;}).join('');
   const q=(document.getElementById('playerLookup').value||'');
   const shown=list.filter(p=>!q||p.ini.includes(q));
@@ -1260,7 +1546,7 @@ function renderLeaders(){
     const lvl=levelFromXP(p.xp),r=rankOf(p.xp),lo=xpForLevel(lvl),hi=xpForLevel(lvl+1),pct=Math.round((p.xp-lo)/(hi-lo)*100),rank=list.indexOf(p)+1;
     return `<div class="flex items-center gap-3 p-3 rounded-2xl ${rank<=3?'bg-amber-50 border border-amber-200':'bg-slate-50 border border-slate-100'}">
       <div class="w-8 text-center font-game font-bold text-slate-400">#${rank}</div>
-      <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-indigo-500 to-pink-500 text-white flex items-center justify-center font-game font-bold text-lg shrink-0">${esc(p.ini)}</div>
+      <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-indigo-100 to-pink-100 flex flex-col items-center justify-center shrink-0"><span class="text-2xl leading-none">${p.emoji||'🙂'}</span><span class="font-game font-bold text-xs">${esc(p.ini)}</span></div>
       <div class="flex-1 min-w-0">
         <div class="flex items-center justify-between gap-2"><div class="font-bold text-sm">${r[2]} ${r[1]} • Level ${lvl}</div><div class="font-game font-bold text-indigo-600">${p.xp} XP</div></div>
         <div class="w-full h-2 rounded-full bg-slate-200 overflow-hidden mt-1"><div class="h-full rounded-full bg-gradient-to-r from-indigo-500 to-pink-500" style="width:${pct}%"></div></div>
@@ -1285,10 +1571,10 @@ function saveSettings(){
   if(changed)loadQuestionBank(true);else showToast(t?`Timer set to ${t}s`:'Timer off','info');
 }
 function renderAdmin(){
-  updateQueueBadge();fillSettings();renderBankStatus();
+  updateQueueBadge();fillSettings();renderBankStatus();renderQToggle();
   document.getElementById('retryQueueList').innerHTML=state.retryQueue.length?state.retryQueue.map((r,idx)=>`
     <div class="flex items-center justify-between gap-3 p-3 rounded-2xl bg-rose-50 border border-rose-200">
-      <div><span class="font-extrabold text-rose-900 mr-2">#${idx+1} ${esc(r.initials)}</span><span class="text-xs text-rose-700">${esc(r.reason)} • ${esc(r.time)}</span></div>
+      <div><span class="font-extrabold text-rose-900 mr-2">#${idx+1} ${who(r.initials)}</span><span class="text-xs text-rose-700">${esc(r.reason)} • ${esc(r.time)}</span></div>
       <button onclick="removeRetryItem(${r.id})" class="px-3 py-1.5 rounded-xl bg-white border border-rose-200 text-xs font-extrabold text-emerald-700 hover:bg-emerald-50 whitespace-nowrap">✓ Turn Ready</button>
     </div>`).join(''):`<div class="text-sm text-slate-400 font-medium py-3 text-center">No students waiting in the retry line! 🎉</div>`;
   document.getElementById('logCountBadge').textContent=`${state.logs.length} entries`;
@@ -1312,7 +1598,7 @@ function importBackupJSON(e){
   reader.readAsText(file);
 }
 function executeFullReset(){state=createDefaultState();selectedMarkers=[];saveState();closeModal('confirmModal');renderAll();loadQuestionBank();playSound('pop');showToast('All data reset to defaults.');}
-function renderAll(){renderMarkers(true);renderGames();renderVotes();renderLeaders();renderAdmin();}
+function renderAll(){renderMarkers(false);renderOut();renderStudents();renderGames();renderVotes();renderLeaders();renderAdmin();renderQToggle();}
 
 // ===================== INIT =====================
 window.addEventListener('DOMContentLoaded',()=>{
