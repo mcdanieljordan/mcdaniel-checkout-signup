@@ -210,7 +210,12 @@
         </div>
         <button onclick="loadQuestionBank(true)" class="px-4 py-2.5 rounded-xl bg-indigo-600 text-white text-xs font-bold hover:bg-indigo-700 active:scale-95 transition">🔄 Refresh Questions</button>
       </div>
-      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+      <label class="block"><span class="block text-xs font-bold text-slate-600 uppercase mb-1">Question Set</span>
+        <select id="setMode" onchange="saveSettings()" class="w-full px-3 py-2.5 rounded-xl border-2 border-indigo-200 bg-white text-sm font-bold outline-none">
+          <option value="g2eq">2nd Grade MOY • Equations only (+ and −)</option>
+          <option value="db">TEKS database • choose grade &amp; subject below</option>
+        </select></label>
+      <div id="dbSettings" class="grid grid-cols-1 sm:grid-cols-3 gap-3">
         <label class="block"><span class="block text-xs font-bold text-slate-600 uppercase mb-1">Grade</span>
           <select id="setGrade" onchange="saveSettings()" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-sm font-semibold outline-none"></select></label>
         <label class="block"><span class="block text-xs font-bold text-slate-600 uppercase mb-1">Subject</span>
@@ -220,7 +225,7 @@
             <option value="0">Off (no timer)</option><option value="30">30 seconds</option><option value="60">60 seconds</option><option value="90">90 seconds</option>
           </select></label>
       </div>
-      <p class="text-[11px] text-slate-400">Level 1 (1 item) = easier questions • Level 2 = medium • Level 3 (3+ items) = hardest. Questions don't repeat until the pool runs out.</p>
+      <p id="levelHelp" class="text-[11px] text-slate-400"></p>
     </div>
 
     <!-- Retry queue -->
@@ -590,7 +595,7 @@ function createDefaultState(){
     items:createDefaultItems(),
     votes:{'psmove-ping-pong':[],'psmove-disc-golf':[],'psmove-bocce-ball':[]},
     retryQueue:[],logs:[],players:{},recentQ:[],
-    settings:{grade:4,subject:'Mathematics',timer:0}
+    settings:{mode:'g2eq',grade:4,subject:'Mathematics',timer:0}
   };
 }
 function migrate(s){
@@ -668,6 +673,7 @@ function normTeks(code,grade){
 }
 function fromSnapshot(){return SNAPSHOT_G4_MATH.map((r,i)=>({id:'s'+i,teks:normTeks(r[0],4).replace(/^4\.(\d+)\.([A-Z])/,'4.$1$2'),diff:r[1],q:r[2],opts:r[3],ans:r[4],why:r[5]}));}
 async function loadQuestionBank(manual=false){
+  if(state.settings.mode==='g2eq')return loadEquationBank(manual);
   const {grade,subject}=state.settings;
   const statusEl=document.getElementById('bankStatus');
   if(statusEl)statusEl.textContent='Loading questions from the TEKS database…';
@@ -693,13 +699,86 @@ async function loadQuestionBank(manual=false){
 }
 function renderBankStatus(){
   const el=document.getElementById('bankStatus');if(!el)return;
+  const help=document.getElementById('levelHelp');
+  if(state.settings.mode==='g2eq'){
+    el.innerHTML=`${bankSource==='live'?'🟢 Live':'🟡 Offline'} • <b>${EQBANK.length}</b> equations from your TEKS database + unlimited built-in equations • 2nd Grade MOY`;
+    if(help)help.textContent='Level 1 (1 item) = facts within 20 (TEKS 2.4A) • Level 2 (2 items) = two-digit + and − (2.4B) • Level 3 (3+ items) = add 3–4 two-digit numbers, regrouping, missing numbers (2.4B).';
+    document.getElementById('headerSub').textContent='TEKS Challenge Gate • 2nd Grade • Equations';
+    return;
+  }
+  if(help)help.textContent='Level 1 (1 item) = easier questions • Level 2 = medium • Level 3 (3+ items) = hardest. Questions don\'t repeat until the pool runs out.';
   const g=GRADES.find(x=>x[0]==state.settings.grade);
   const label={live:'🟢 Live from TEKS database',cache:'🟡 Offline — using last download',snapshot:'🟠 Offline — built-in Grade 4 Math set'}[bankSource];
   const sub=bankSource==='snapshot'?'Grade 4 • Mathematics':`${g?g[1]:''} • ${state.settings.subject}`;
   el.innerHTML=`${label} • <b>${QBANK.length}</b> questions • ${esc(sub)}${bankError&&bankSource!=='live'?` <span class="text-rose-500">(${esc(bankError)})</span>`:''}`;
   document.getElementById('headerSub').textContent=`TEKS Challenge Gate • ${sub}`;
 }
+// ===================== 2ND GRADE MOY EQUATIONS =====================
+let EQBANK=[];
+const EQ_RE=/^\s*(what is\s*)?[0-9][0-9 ,+\-−×x÷*\/=?_]*\??\s*$/i;
+function eqText(q){return q.replace(/^\s*what is\s*/i,'').replace(/\?\s*$/,'').replace(/-/g,'−').trim()+' = ?';}
+async function loadEquationBank(manual=false){
+  try{
+    const url=`${SUPABASE_URL}/rest/v1/question_bank?select=id,teks_code,difficulty,prompt,choices,answer_idx,explanation&grade_num=eq.2&subject=eq.Mathematics&qtype=eq.mc&status=in.(checked,verified)&limit=3000`;
+    const res=await fetch(url,{headers:{apikey:SUPABASE_KEY,Authorization:`Bearer ${SUPABASE_KEY}`}});
+    if(!res.ok)throw new Error('HTTP '+res.status);
+    const rows=await res.json();
+    EQBANK=rows.filter(r=>EQ_RE.test(r.prompt||'')&&Array.isArray(r.choices)&&r.answer_idx>=0&&r.answer_idx<r.choices.length)
+      .map(r=>({id:r.id,teks:normTeks(r.teks_code,2),diff:r.difficulty||2,q:eqText(r.prompt),opts:r.choices.map(String),ans:r.answer_idx,why:r.explanation||''}));
+    bankSource='live';bankError='';
+    try{localStorage.setItem(BANK_CACHE_KEY+'_g2eq',JSON.stringify(EQBANK));}catch(e){}
+    if(manual){playSound('success');showToast('2nd grade equations ready!');}
+  }catch(err){
+    bankError=err.message;bankSource='cache';
+    try{EQBANK=JSON.parse(localStorage.getItem(BANK_CACHE_KEY+'_g2eq')||'[]');}catch(e){EQBANK=[];}
+    if(manual)showToast('Offline — using built-in equations','warn');
+  }
+  renderBankStatus();
+}
+const ri=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+function noCarrySum(nums){let ones=0,tens=0;nums.forEach(n=>{ones+=n%10;tens+=Math.floor(n/10);});return (tens%10)*10+(ones%10)+Math.floor(tens/10)*100;}
+function noBorrowDiff(a,b){return Math.abs(Math.floor(a/10)-Math.floor(b/10))*10+Math.abs(a%10-b%10);}
+function makeChoices(ans,extra){
+  const set=new Set();(extra||[]).forEach(x=>{if(x>=0&&x!==ans)set.add(x);});
+  [1,-1,10,-10,2,-2,11,-9].sort(()=>Math.random()-.5).forEach(d=>{if(set.size<3&&ans+d>=0&&ans+d!==ans)set.add(ans+d);});
+  const opts=[...set].slice(0,3).concat(ans).sort(()=>Math.random()-.5);
+  return {opts:opts.map(String),ans:opts.indexOf(ans)};
+}
+function genEquation(level){
+  let q,ans,teks,why,extra=[];
+  const kind=Math.random();
+  if(level===1){
+    teks='2.4A';
+    if(kind<.4){const a=ri(3,10),b=ri(Math.max(2,11-a),Math.min(10,20-a));ans=a+b;q=`${a} + ${b} = ?`;why=`${a} + ${b} = ${ans}. Try making a 10 first!`;extra=[ans-10>0?ans-10:ans+3];}
+    else if(kind<.8){const m=ri(11,20),s=ri(2,9);ans=m-s;q=`${m} − ${s} = ?`;why=`${m} − ${s} = ${ans}. Think: ${s} + ? = ${m}.`;extra=[m+s];}
+    else{const a=ri(3,10),b=ri(Math.max(2,11-a),Math.min(10,20-a));ans=b;q=`${a} + ☐ = ${a+b}`;why=`${a} + ${b} = ${a+b}, so the missing number is ${b}.`;extra=[a+b+a,a];}
+  }else if(level===2){
+    teks='2.4B';
+    if(kind<.5){const a=ri(12,79),b=ri(11,Math.min(89,150-a));ans=a+b;q=`${a} + ${b} = ?`;why=`Add the ones, then the tens: ${a} + ${b} = ${ans}.`;extra=[noCarrySum([a,b])];}
+    else{const a=ri(30,99),b=ri(11,a-6);ans=a-b;q=`${a} − ${b} = ?`;why=`Subtract the ones, then the tens: ${a} − ${b} = ${ans}.`;extra=[noBorrowDiff(a,b)];}
+  }else{
+    teks='2.4B';
+    if(kind<.45){const n=Math.random()<.5?3:4,nums=Array.from({length:n},()=>ri(11,49));ans=nums.reduce((s,x)=>s+x,0);q=`${nums.join(' + ')} = ?`;why=`Add the ones together, then the tens: ${nums.join(' + ')} = ${ans}.`;extra=[noCarrySum(nums)];}
+    else if(kind<.75){let a,b;do{a=ri(41,99);b=ri(12,a-8);}while(a%10>=b%10);ans=a-b;q=`${a} − ${b} = ?`;why=`You need to regroup a ten: ${a} − ${b} = ${ans}.`;extra=[noBorrowDiff(a,b)];}
+    else if(Math.random()<.5){const a=ri(15,59),b=ri(15,59);ans=b;q=`${a} + ☐ = ${a+b}`;why=`${a+b} − ${a} = ${b}, so ${a} + ${b} = ${a+b}.`;extra=[a+b+a,noBorrowDiff(a+b,a)];}
+    else{const b=ri(12,45),c=ri(12,50);ans=b+c;q=`☐ − ${b} = ${c}`;why=`Add back: ${c} + ${b} = ${ans}, so ${ans} − ${b} = ${c}.`;extra=[Math.abs(c-b),noCarrySum([b,c])];}
+  }
+  const ch=makeChoices(ans,extra);
+  return {id:'g:'+q,teks,diff:level+1,q,opts:ch.opts,ans:ch.ans,why,gen:true};
+}
+function pickEquation(level){
+  const recent=new Set(state.recentQ);
+  const want=level===1?(d=>d<=2):(d=>d>=3);
+  const dbPool=EQBANK.filter(q=>want(q.diff)&&!recent.has(q.id));
+  let q=null;
+  if(dbPool.length&&Math.random()<.25)q=dbPool[Math.floor(Math.random()*dbPool.length)];
+  for(let i=0;!q&&i<25;i++){const g=genEquation(level);if(!recent.has(g.id))q=g;}
+  if(!q)q=genEquation(level);
+  state.recentQ.push(q.id);if(state.recentQ.length>120)state.recentQ.shift();
+  return q;
+}
 function pickQuestion(level){
+  if(state.settings.mode==='g2eq')return pickEquation(level);
   const target={1:2,2:3,3:4}[level]||3;
   const recent=new Set(state.recentQ);
   let pool=QBANK.filter(q=>!recent.has(q.id));
@@ -945,14 +1024,16 @@ function beginQuestion(){
   document.getElementById('mathLevelBadge').textContent=`${'⭐'.repeat(level)} Level ${level}`;
   const sb=document.getElementById('mathStreakBadge');sb.classList.toggle('hidden',!p.streak);sb.innerHTML=`<span class="flame">🔥</span> ${p.streak} streak`;
   document.getElementById('mathWho').textContent=`${initials} • Level ${levelFromXP(p.xp)} ${rankOf(p.xp)[1]}`;
-  document.getElementById('mathQuestionText').textContent=currentQ.q;
+  const qEl=document.getElementById('mathQuestionText');qEl.textContent=currentQ.q;
+  const isEq=/^[\d\s+−\-=?☐]+$/.test(currentQ.q);
+  qEl.className=isEq?'font-game text-5xl sm:text-6xl font-bold text-slate-900 text-center tracking-wide py-4':'font-game text-2xl font-semibold text-slate-900 leading-snug';
   document.getElementById('mathFeedback').classList.add('hidden');
   document.getElementById('mathCloseBtn').classList.remove('hidden');
   document.getElementById('mathDoneBtn').classList.add('hidden');
-  document.getElementById('mathSource').textContent=bankSource==='live'?'TEKS question bank':'Offline question set';
+  document.getElementById('mathSource').textContent=currentQ.gen?'2nd grade equation':(bankSource==='live'?'TEKS question bank':'Offline question set');
   const order=currentQ.opts.map((o,i)=>i).sort(()=>Math.random()-.5);
   const letters='ABCD';
-  document.getElementById('mathChoicesGrid').innerHTML=order.map((i,k)=>`<button data-idx="${i}" onclick="submitAnswer(${i},this)" class="choice-btn card-in p-4 rounded-2xl border-2 border-slate-200 bg-slate-50 hover:bg-indigo-50 hover:border-indigo-500 text-left font-bold text-base flex items-center gap-3" style="animation-delay:${k*70}ms"><span class="w-8 h-8 shrink-0 rounded-xl bg-white border-2 border-slate-200 flex items-center justify-center font-game text-sm text-slate-500">${letters[k]||''}</span><span>${esc(currentQ.opts[i])}</span></button>`).join('');
+  document.getElementById('mathChoicesGrid').innerHTML=order.map((i,k)=>`<button data-idx="${i}" onclick="submitAnswer(${i},this)" class="choice-btn card-in p-4 rounded-2xl border-2 border-slate-200 bg-slate-50 hover:bg-indigo-50 hover:border-indigo-500 text-left font-bold ${isEq?'text-3xl font-game':'text-base'} flex items-center gap-3" style="animation-delay:${k*70}ms"><span class="w-8 h-8 shrink-0 rounded-xl bg-white border-2 border-slate-200 flex items-center justify-center font-game text-sm text-slate-500">${letters[k]||''}</span><span>${esc(currentQ.opts[i])}</span></button>`).join('');
   openModal('mathModal');startTimer();
 }
 function startTimer(resume=false){
@@ -1191,14 +1272,16 @@ function renderLeaders(){
 // ===================== ADMIN =====================
 function updateQueueBadge(){const b=document.getElementById('queueBadge'),n=state.retryQueue.length;b.textContent=n;b.classList.toggle('hidden',n===0);}
 function fillSettings(){
+  document.getElementById('setMode').value=state.settings.mode||'g2eq';
+  document.getElementById('dbSettings').querySelectorAll('select:not(#setTimer)').forEach(s=>{s.disabled=state.settings.mode==='g2eq';s.classList.toggle('opacity-40',state.settings.mode==='g2eq');});
   document.getElementById('setGrade').innerHTML=GRADES.map(([v,l])=>`<option value="${v}" ${v==state.settings.grade?'selected':''}>${l}</option>`).join('');
   document.getElementById('setSubject').innerHTML=SUBJECTS.map(s=>`<option ${s===state.settings.subject?'selected':''}>${s}</option>`).join('');
   document.getElementById('setTimer').value=String(state.settings.timer||0);
 }
 function saveSettings(){
-  const g=+document.getElementById('setGrade').value,s=document.getElementById('setSubject').value,t=+document.getElementById('setTimer').value;
-  const changed=g!==state.settings.grade||s!==state.settings.subject;
-  state.settings={grade:g,subject:s,timer:t};if(changed)state.recentQ=[];saveState();playSound('click');
+  const mode=document.getElementById('setMode').value,g=+document.getElementById('setGrade').value,s=document.getElementById('setSubject').value,t=+document.getElementById('setTimer').value;
+  const changed=mode!==state.settings.mode||g!==state.settings.grade||s!==state.settings.subject;
+  state.settings={mode,grade:g,subject:s,timer:t};fillSettings();if(changed)state.recentQ=[];saveState();playSound('click');
   if(changed)loadQuestionBank(true);else showToast(t?`Timer set to ${t}s`:'Timer off','info');
 }
 function renderAdmin(){
