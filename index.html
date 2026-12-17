@@ -1,0 +1,1103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<title>ClassHub Quest — Checkout &amp; Sign-Up</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  body{font-family:'Inter',sans-serif;-webkit-tap-highlight-color:transparent;overscroll-behavior-y:none;background:#f5f3ff}
+  .font-game{font-family:'Fredoka','Inter',sans-serif}
+  .bg-blobs{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none}
+  .bg-blobs span{position:absolute;border-radius:9999px;filter:blur(60px);opacity:.45;animation:drift 22s ease-in-out infinite alternate}
+  @keyframes drift{0%{transform:translate(0,0) scale(1)}100%{transform:translate(60px,-40px) scale(1.15)}}
+  .tab-btn{transition:all .2s cubic-bezier(.4,0,.2,1)}
+  .marker-card{transition:transform .12s ease,box-shadow .12s ease,border-color .12s ease;animation:popIn .35s cubic-bezier(.34,1.56,.64,1) both}
+  .marker-card:active{transform:scale(.93)}
+  .marker-card.sel{animation:wiggle .35s ease}
+  @keyframes popIn{0%{opacity:0;transform:scale(.6) translateY(8px)}100%{opacity:1;transform:none}}
+  @keyframes wiggle{0%,100%{transform:rotate(0)}25%{transform:rotate(-4deg) scale(1.05)}75%{transform:rotate(4deg) scale(1.05)}}
+  .card-in{animation:popIn .4s cubic-bezier(.34,1.56,.64,1) both}
+  .progress-bar-fill{transition:width .6s cubic-bezier(.34,1.56,.64,1)}
+  .modal-panel{animation:modalIn .35s cubic-bezier(.34,1.56,.64,1) both}
+  @keyframes modalIn{0%{opacity:0;transform:scale(.85) translateY(20px)}100%{opacity:1;transform:none}}
+  .shake{animation:shake .5s ease}
+  @keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-12px)}40%{transform:translateX(10px)}60%{transform:translateX(-8px)}80%{transform:translateX(6px)}}
+  .correct-pulse{animation:goodPulse .6s ease}
+  @keyframes goodPulse{0%{transform:scale(1)}40%{transform:scale(1.08)}100%{transform:scale(1)}}
+  .float-xp{position:fixed;z-index:80;pointer-events:none;font-family:'Fredoka',sans-serif;font-weight:700;font-size:2.2rem;color:#f59e0b;text-shadow:0 3px 0 #92400e,0 0 18px rgba(251,191,36,.7);animation:floatUp 1.6s ease-out forwards}
+  @keyframes floatUp{0%{opacity:0;transform:translate(-50%,10px) scale(.6)}15%{opacity:1;transform:translate(-50%,-10px) scale(1.15)}100%{opacity:0;transform:translate(-50%,-140px) scale(1)}}
+  .flash-red{animation:flashRed .5s ease}
+  @keyframes flashRed{0%,100%{background-color:rgba(15,23,42,.7)}30%{background-color:rgba(225,29,72,.55)}}
+  .levelup-in{animation:levelUp .9s cubic-bezier(.34,1.56,.64,1) both}
+  @keyframes levelUp{0%{opacity:0;transform:scale(.2) rotate(-20deg)}60%{opacity:1;transform:scale(1.15) rotate(4deg)}100%{transform:scale(1) rotate(0)}}
+  .shine{background:linear-gradient(110deg,#fbbf24 0%,#fde68a 25%,#f59e0b 50%,#fde68a 75%,#fbbf24 100%);background-size:200% 100%;animation:shine 2.4s linear infinite;-webkit-background-clip:text;background-clip:text;color:transparent}
+  @keyframes shine{0%{background-position:200% 0}100%{background-position:-200% 0}}
+  .flame{display:inline-block;animation:flicker .6s ease-in-out infinite alternate}
+  @keyframes flicker{0%{transform:scale(1) rotate(-4deg)}100%{transform:scale(1.18) rotate(4deg)}}
+  .timer-ring{transition:stroke-dashoffset 1s linear}
+  .badge-toast{animation:badgeIn .6s cubic-bezier(.34,1.56,.64,1) both}
+  @keyframes badgeIn{0%{opacity:0;transform:translateX(120%)}100%{opacity:1;transform:none}}
+  .choice-btn{transition:transform .12s ease,background-color .15s,border-color .15s}
+  .choice-btn:not(:disabled):hover{transform:translateY(-2px)}
+  ::-webkit-scrollbar{width:6px;height:6px}::-webkit-scrollbar-track{background:transparent}::-webkit-scrollbar-thumb{background:#cbd5e1;border-radius:9999px}
+  @media (prefers-reduced-motion: reduce){*{animation-duration:.01ms!important;animation-iteration-count:1!important}}
+</style>
+</head>
+<body class="text-slate-900 min-h-screen flex flex-col">
+<div class="bg-blobs"><span style="width:420px;height:420px;background:#a5b4fc;top:-120px;left:-80px"></span><span style="width:380px;height:380px;background:#f9a8d4;top:30%;right:-120px;animation-delay:-6s"></span><span style="width:360px;height:360px;background:#99f6e4;bottom:-140px;left:25%;animation-delay:-12s"></span></div>
+<canvas id="fxCanvas" class="fixed inset-0 z-[90] pointer-events-none"></canvas>
+
+<!-- HEADER -->
+<header class="bg-white/85 backdrop-blur border-b border-indigo-100 sticky top-0 z-30 shadow-sm">
+  <div class="max-w-7xl mx-auto px-3 sm:px-6 py-3 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+    <div class="flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-indigo-500 via-purple-500 to-pink-500 flex items-center justify-center text-2xl shadow-md shadow-indigo-200">🏆</div>
+        <div>
+          <h1 class="font-game text-xl sm:text-2xl font-bold tracking-tight leading-none bg-gradient-to-r from-indigo-600 to-pink-500 bg-clip-text text-transparent">ClassHub Quest</h1>
+          <p id="headerSub" class="text-xs font-semibold text-slate-500 mt-0.5">TEKS Challenge Gate • Classroom Station</p>
+        </div>
+      </div>
+      <button onclick="toggleSound()" class="lg:hidden p-2.5 rounded-xl bg-slate-100 text-slate-600" title="Toggle Sound"><span class="soundIcon">🔊</span></button>
+    </div>
+    <nav class="flex items-center gap-1.5 overflow-x-auto pb-0.5 lg:pb-0">
+      <button data-tab="markers" onclick="switchTab('markers')" class="tab-btn whitespace-nowrap px-4 py-2.5 rounded-xl text-sm font-bold flex items-center gap-2"><span>🖍️</span> Markers</button>
+      <button data-tab="games" onclick="switchTab('games')" class="tab-btn whitespace-nowrap px-4 py-2.5 rounded-xl text-sm font-bold flex items-center gap-2"><span>🎲</span> Games &amp; Items</button>
+      <button data-tab="vote" onclick="switchTab('vote')" class="tab-btn whitespace-nowrap px-4 py-2.5 rounded-xl text-sm font-bold flex items-center gap-2"><span>🎮</span> PSMove Vote</button>
+      <button data-tab="leaders" onclick="switchTab('leaders')" class="tab-btn whitespace-nowrap px-4 py-2.5 rounded-xl text-sm font-bold flex items-center gap-2"><span>🏆</span> Leaders</button>
+      <button data-tab="admin" onclick="switchTab('admin')" class="tab-btn whitespace-nowrap px-4 py-2.5 rounded-xl text-sm font-bold flex items-center gap-2"><span>📋</span> Log &amp; Admin <span id="queueBadge" class="hidden ml-0.5 px-1.5 py-0.5 text-[10px] rounded-full bg-rose-500 text-white">0</span></button>
+      <button onclick="toggleSound()" class="hidden lg:flex ml-2 p-2.5 rounded-xl bg-slate-100 text-slate-600" title="Toggle Sound"><span class="soundIcon">🔊</span></button>
+    </nav>
+  </div>
+</header>
+
+<!-- TOAST -->
+<div id="toast" class="fixed top-24 left-1/2 -translate-x-1/2 z-[70] pointer-events-none opacity-0 transition-all duration-300 -translate-y-2">
+  <div id="toastInner" class="px-5 py-3 rounded-2xl shadow-xl text-sm font-bold bg-slate-900 text-white"></div>
+</div>
+<!-- BADGE TOASTS -->
+<div id="badgeStack" class="fixed right-3 top-24 z-[75] space-y-2 pointer-events-none"></div>
+
+<main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 py-5 pb-32">
+
+  <!-- TAB: MARKERS -->
+  <section id="tab-markers" class="space-y-4">
+    <div class="bg-white/90 rounded-3xl p-4 sm:p-5 border border-indigo-100 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div>
+        <h2 class="font-game text-2xl font-bold text-slate-900">Alcohol Markers Checkout</h2>
+        <p class="text-sm text-slate-500">Tap <span class="font-bold text-indigo-600">1 to 3 markers</span>, then beat a <span class="font-bold text-pink-600">TEKS challenge</span> to unlock them! More markers = harder question = more XP ⭐</p>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <div class="relative flex-1 sm:flex-none sm:w-56">
+          <input id="markerSearch" type="text" placeholder="Search # (e.g. 216, CG5)..." oninput="renderMarkers(true)" class="w-full pl-9 pr-3 py-2.5 rounded-xl bg-slate-100 border border-transparent focus:bg-white focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 outline-none text-sm font-medium" />
+          <svg class="w-4 h-4 text-slate-400 absolute left-3 top-3" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m0 0A7.5 7.5 0 1010.5 18a7.5 7.5 0 006.15-3.35z"/></svg>
+        </div>
+        <div class="inline-flex bg-slate-100 p-1 rounded-xl">
+          <button data-filter="all" onclick="setMarkerFilter('all')" class="marker-filter-btn px-3 py-1.5 rounded-lg text-xs font-bold">All</button>
+          <button data-filter="available" onclick="setMarkerFilter('available')" class="marker-filter-btn px-3 py-1.5 rounded-lg text-xs font-bold">Available</button>
+          <button data-filter="out" onclick="setMarkerFilter('out')" class="marker-filter-btn px-3 py-1.5 rounded-lg text-xs font-bold">Out</button>
+        </div>
+        <button onclick="openAddMarkerModal()" class="px-3.5 py-2.5 rounded-xl bg-slate-900 text-white text-xs font-bold hover:bg-slate-800 active:scale-95 transition">+ Add Marker</button>
+      </div>
+    </div>
+    <div class="grid grid-cols-3 gap-3">
+      <div class="bg-white/90 rounded-2xl p-3 border border-slate-200 flex items-center justify-between"><span class="text-xs font-bold text-slate-500 uppercase tracking-wide">Total</span><span id="statTotalMarkers" class="font-game text-xl font-bold">0</span></div>
+      <div class="bg-emerald-50 rounded-2xl p-3 border border-emerald-200 flex items-center justify-between"><span class="text-xs font-bold text-emerald-700 uppercase tracking-wide">Available</span><span id="statAvailMarkers" class="font-game text-xl font-bold text-emerald-700">0</span></div>
+      <div class="bg-amber-50 rounded-2xl p-3 border border-amber-200 flex items-center justify-between"><span class="text-xs font-bold text-amber-700 uppercase tracking-wide">Checked Out</span><span id="statOutMarkers" class="font-game text-xl font-bold text-amber-700">0</span></div>
+    </div>
+    <div id="markersGrid" class="grid grid-cols-3 sm:grid-cols-5 md:grid-cols-7 lg:grid-cols-9 xl:grid-cols-10 gap-2.5"></div>
+  </section>
+
+  <!-- TAB: GAMES -->
+  <section id="tab-games" class="hidden space-y-6">
+    <div class="bg-white/90 rounded-3xl p-4 sm:p-5 border border-indigo-100 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div>
+        <h2 class="font-game text-2xl font-bold">Games, Activities &amp; Sign-Up Sheet</h2>
+        <p class="text-sm text-slate-500">Check out games, join the waiting list, or claim a <span class="font-bold text-emerald-600">Keep It!</span> page.</p>
+      </div>
+      <button onclick="openUploadItemModal()" class="px-5 py-3 rounded-2xl bg-indigo-600 text-white font-bold text-sm hover:bg-indigo-700 shadow-md shadow-indigo-200 active:scale-95 transition flex items-center justify-center gap-2"><span>📸</span> Upload New Item</button>
+    </div>
+    <div id="itemsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+      <div class="lg:col-span-2 bg-white/90 rounded-3xl p-5 border border-slate-200 shadow-sm space-y-4">
+        <div class="flex items-center justify-between">
+          <h3 class="font-game text-xl font-bold flex items-center gap-2"><span>📝</span> Sign-Up Sheet &amp; Waiting List</h3>
+          <span class="text-xs font-bold px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-700 flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>Live Queue</span>
+        </div>
+        <div id="signupSheetContainer" class="space-y-4"></div>
+      </div>
+      <div class="bg-gradient-to-br from-indigo-900 via-indigo-800 to-purple-900 rounded-3xl p-5 text-white shadow-lg flex flex-col justify-between space-y-4">
+        <div>
+          <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/15 text-amber-300 text-xs font-extrabold uppercase tracking-wider mb-3"><span>🏓</span> 2v2 Doubles Rule</div>
+          <h3 class="font-game text-2xl font-bold leading-tight">PSMove: Ping-Pong Bracket</h3>
+          <p class="text-sm text-indigo-100 mt-1">Only a group of 4 can play at once! Split into 2v2 and <span class="font-bold text-amber-300">tag team out every 4 points!</span></p>
+        </div>
+        <div id="pingPongBracket" class="space-y-3"></div>
+        <div class="bg-white/10 rounded-2xl p-3 text-xs text-indigo-100 font-medium border border-white/10">⏱️ <span class="font-bold text-white">Rotation Reminder:</span> When either team reaches a multiple of 4 total points, partners switch the Move controller!</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB: VOTE -->
+  <section id="tab-vote" class="hidden space-y-6">
+    <div class="bg-gradient-to-r from-amber-400 via-orange-500 to-rose-500 rounded-3xl p-6 text-white shadow-lg">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <p class="text-xs font-extrabold uppercase tracking-widest text-amber-100">1 Shared PS3 • Sports Champions</p>
+          <h2 id="leaderTitle" class="font-game text-3xl font-bold mt-1">Cast the First Vote!</h2>
+          <p id="leaderSubtitle" class="text-sm text-white/90 mt-1">Vote below with your 2-letter initials.</p>
+        </div>
+        <div class="bg-white/20 backdrop-blur rounded-2xl px-5 py-3 text-center">
+          <div id="totalVotesCount" class="font-game text-4xl font-bold">0</div>
+          <div class="text-xs font-bold uppercase tracking-wide text-white/90">Total Votes</div>
+        </div>
+      </div>
+    </div>
+    <div class="bg-white/90 rounded-3xl p-5 border border-slate-200 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div>
+        <h3 class="text-base font-extrabold">Your Initials to Vote</h3>
+        <p class="text-xs text-slate-500">2 letters (First &amp; Last initial). One vote per student. Voting earns <span class="font-bold text-amber-600">+5 XP</span>!</p>
+      </div>
+      <div class="flex items-center gap-3">
+        <input id="voterInitials" type="text" maxlength="2" placeholder="AB" oninput="this.value=this.value.replace(/[^a-zA-Z]/g,'').toUpperCase()" class="w-24 text-center font-game text-3xl font-bold tracking-widest py-2 rounded-2xl border-2 border-slate-200 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 outline-none uppercase" />
+        <span class="text-xs font-semibold text-slate-400">Then tap a game<br/>card to vote!</span>
+      </div>
+    </div>
+    <div id="voteOptionsGrid" class="grid grid-cols-1 md:grid-cols-3 gap-5"></div>
+  </section>
+
+  <!-- TAB: LEADERS -->
+  <section id="tab-leaders" class="hidden space-y-6">
+    <div class="bg-gradient-to-br from-indigo-600 via-purple-600 to-pink-500 rounded-3xl p-6 text-white shadow-lg flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div>
+        <p class="text-xs font-extrabold uppercase tracking-widest text-indigo-100">Hall of Fame</p>
+        <h2 class="font-game text-3xl font-bold mt-1">Top Questers 🏆</h2>
+        <p class="text-sm text-white/90 mt-1">Earn XP by answering TEKS challenges. Build streaks for bonus XP!</p>
+      </div>
+      <div class="flex gap-3">
+        <div class="bg-white/20 rounded-2xl px-4 py-3 text-center"><div id="statPlayers" class="font-game text-3xl font-bold">0</div><div class="text-[10px] font-bold uppercase">Players</div></div>
+        <div class="bg-white/20 rounded-2xl px-4 py-3 text-center"><div id="statCorrect" class="font-game text-3xl font-bold">0</div><div class="text-[10px] font-bold uppercase">Correct</div></div>
+      </div>
+    </div>
+    <div id="podium" class="grid grid-cols-3 gap-3 items-end"></div>
+    <div class="bg-white/90 rounded-3xl p-5 border border-slate-200 shadow-sm">
+      <div class="flex items-center justify-between mb-3">
+        <h3 class="font-game text-xl font-bold">All Players</h3>
+        <input id="playerLookup" type="text" maxlength="2" placeholder="Find AB" oninput="this.value=this.value.replace(/[^a-zA-Z]/g,'').toUpperCase();renderLeaders()" class="w-28 text-center font-bold py-2 rounded-xl border-2 border-slate-200 focus:border-indigo-500 outline-none uppercase text-sm" />
+      </div>
+      <div id="leaderList" class="space-y-2"></div>
+    </div>
+    <div class="bg-white/90 rounded-3xl p-5 border border-slate-200 shadow-sm">
+      <h3 class="font-game text-xl font-bold mb-3">Badges to Unlock</h3>
+      <div id="badgeGallery" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3"></div>
+    </div>
+  </section>
+
+  <!-- TAB: ADMIN -->
+  <section id="tab-admin" class="hidden space-y-6">
+    <!-- Question bank settings -->
+    <div class="bg-white/90 rounded-3xl p-5 border border-indigo-200 shadow-sm space-y-4">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <div>
+          <h2 class="font-game text-xl font-bold flex items-center gap-2"><span>🧠</span> TEKS Question Bank</h2>
+          <p id="bankStatus" class="text-xs text-slate-500">Loading…</p>
+        </div>
+        <button onclick="loadQuestionBank(true)" class="px-4 py-2.5 rounded-xl bg-indigo-600 text-white text-xs font-bold hover:bg-indigo-700 active:scale-95 transition">🔄 Refresh Questions</button>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <label class="block"><span class="block text-xs font-bold text-slate-600 uppercase mb-1">Grade</span>
+          <select id="setGrade" onchange="saveSettings()" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-sm font-semibold outline-none"></select></label>
+        <label class="block"><span class="block text-xs font-bold text-slate-600 uppercase mb-1">Subject</span>
+          <select id="setSubject" onchange="saveSettings()" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-sm font-semibold outline-none"></select></label>
+        <label class="block"><span class="block text-xs font-bold text-slate-600 uppercase mb-1">Question Timer</span>
+          <select id="setTimer" onchange="saveSettings()" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-sm font-semibold outline-none">
+            <option value="0">Off (no timer)</option><option value="30">30 seconds</option><option value="60">60 seconds</option><option value="90">90 seconds</option>
+          </select></label>
+      </div>
+      <p class="text-[11px] text-slate-400">Level 1 (1 item) = easier questions • Level 2 = medium • Level 3 (3+ items) = hardest. Questions don't repeat until the pool runs out.</p>
+    </div>
+
+    <!-- Retry queue -->
+    <div class="bg-white/90 rounded-3xl p-5 border border-rose-200 shadow-sm space-y-4">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <div>
+          <h2 class="font-game text-xl font-bold flex items-center gap-2"><span>🚦</span> End of the Line (Retry Queue)</h2>
+          <p class="text-xs text-slate-500">Students who missed their question wait here until their turn is ready again.</p>
+        </div>
+        <button onclick="clearRetryQueue()" class="text-xs font-bold text-rose-600 hover:bg-rose-50 px-3 py-1.5 rounded-xl border border-rose-200">Clear Line</button>
+      </div>
+      <div id="retryQueueList" class="space-y-2"></div>
+    </div>
+
+    <!-- Backup -->
+    <div class="bg-white/90 rounded-3xl p-5 border border-slate-200 shadow-sm flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <h3 class="text-base font-extrabold">Data Backup &amp; Reset</h3>
+        <p class="text-xs text-slate-500">Everything auto-saves to this iPad's browser storage.</p>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <button onclick="exportBackupJSON()" class="px-4 py-2.5 rounded-xl bg-slate-900 text-white text-xs font-bold hover:bg-slate-800 active:scale-95 transition">⬇️ Export JSON Backup</button>
+        <label class="px-4 py-2.5 rounded-xl bg-indigo-50 text-indigo-700 border border-indigo-200 text-xs font-bold hover:bg-indigo-100 cursor-pointer active:scale-95 transition">⬆️ Import JSON Backup<input type="file" accept=".json" onchange="importBackupJSON(event)" class="hidden" /></label>
+        <button onclick="resetVotesOnly()" class="px-4 py-2.5 rounded-xl bg-amber-50 text-amber-800 border border-amber-200 text-xs font-bold hover:bg-amber-100 active:scale-95 transition">🔄 Reset Votes</button>
+        <button onclick="resetXPOnly()" class="px-4 py-2.5 rounded-xl bg-purple-50 text-purple-800 border border-purple-200 text-xs font-bold hover:bg-purple-100 active:scale-95 transition">⭐ Reset XP &amp; Badges</button>
+        <button onclick="openModal('confirmModal')" class="px-4 py-2.5 rounded-xl bg-rose-50 text-rose-700 border border-rose-200 text-xs font-bold hover:bg-rose-100 active:scale-95 transition">🗑️ Reset All Data</button>
+      </div>
+    </div>
+
+    <!-- Log -->
+    <div class="bg-white/90 rounded-3xl p-5 border border-slate-200 shadow-sm space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="font-game text-xl font-bold">Activity Log</h3>
+        <span id="logCountBadge" class="text-xs font-bold px-2.5 py-1 rounded-full bg-slate-100 text-slate-600">0 entries</span>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse">
+          <thead><tr class="border-b border-slate-200 text-xs font-bold text-slate-500 uppercase tracking-wider"><th class="py-2.5 pr-4">Time</th><th class="py-2.5 pr-4">Initials</th><th class="py-2.5 pr-4">Action</th><th class="py-2.5">Details</th></tr></thead>
+          <tbody id="activityLogBody" class="divide-y divide-slate-100 text-sm"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- STICKY MARKER BAR -->
+<div id="markerStickyBar" class="fixed bottom-4 left-1/2 -translate-x-1/2 w-[94%] max-w-2xl z-30 transition-all duration-300 translate-y-32 opacity-0 pointer-events-none">
+  <div class="bg-slate-900 text-white rounded-3xl p-3.5 sm:px-5 shadow-2xl border border-slate-700 flex items-center justify-between gap-3">
+    <div class="flex items-center gap-3 min-w-0">
+      <div class="bg-indigo-500 text-white font-extrabold text-sm px-3 py-1.5 rounded-2xl whitespace-nowrap">Selected: <span id="selectedCountText">0</span> / 3</div>
+      <div id="selectedPreviewChips" class="flex items-center gap-1.5 overflow-x-auto"></div>
+    </div>
+    <div class="flex items-center gap-2 shrink-0">
+      <button onclick="clearMarkerSelection()" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold">Clear</button>
+      <button onclick="startMarkerCheckout()" class="px-4 py-2.5 rounded-2xl bg-emerald-400 hover:bg-emerald-300 text-slate-950 font-extrabold text-sm active:scale-95 transition">Check Out →</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: INITIALS -->
+<div id="initialsModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+  <div class="modal-panel bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl space-y-5">
+    <div>
+      <h3 id="initialsModalTitle" class="font-game text-2xl font-bold">Enter Initials</h3>
+      <p id="initialsModalDesc" class="text-sm text-slate-500 mt-1">First &amp; Last Name initials only (2 letters).</p>
+    </div>
+    <div class="space-y-4">
+      <div>
+        <label class="block text-xs font-bold text-slate-600 uppercase tracking-wide mb-1.5">2-Letter Initials</label>
+        <input id="modalInitialsInput" type="text" maxlength="2" placeholder="JD" oninput="this.value=this.value.replace(/[^a-zA-Z]/g,'').toUpperCase();previewPlayer()" onkeydown="if(event.key==='Enter')confirmInitialsModal()" class="w-full text-center font-game text-4xl font-bold tracking-[0.25em] py-3 rounded-2xl border-2 border-slate-200 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-100 outline-none uppercase" />
+        <div id="playerPreview" class="hidden mt-2 rounded-2xl bg-indigo-50 border border-indigo-100 px-3 py-2 text-sm font-bold text-indigo-800 text-center"></div>
+      </div>
+      <div id="modalQtyWrapper" class="hidden">
+        <label class="block text-xs font-bold text-slate-600 uppercase tracking-wide mb-1.5">Quantity / Group Size</label>
+        <div class="grid grid-cols-4 gap-2">
+          <button type="button" onclick="selectModalQty(1)" class="qty-btn py-3 rounded-2xl font-game font-bold text-xl border-2">1</button>
+          <button type="button" onclick="selectModalQty(2)" class="qty-btn py-3 rounded-2xl font-game font-bold text-xl border-2">2</button>
+          <button type="button" onclick="selectModalQty(3)" class="qty-btn py-3 rounded-2xl font-game font-bold text-xl border-2">3</button>
+          <button type="button" onclick="selectModalQty(4)" class="qty-btn py-3 rounded-2xl font-game font-bold text-xl border-2">4</button>
+        </div>
+      </div>
+    </div>
+    <div id="initialsError" class="hidden text-xs font-bold text-rose-600 bg-rose-50 px-3 py-2 rounded-xl"></div>
+    <div class="flex items-center gap-3 pt-1">
+      <button onclick="closeModal('initialsModal')" class="flex-1 py-3 rounded-2xl bg-slate-100 text-slate-700 font-bold hover:bg-slate-200">Cancel</button>
+      <button onclick="confirmInitialsModal()" class="flex-1 py-3 rounded-2xl bg-indigo-600 text-white font-extrabold hover:bg-indigo-700 active:scale-95 transition">Continue →</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: CHALLENGE INTRO -->
+<div id="introModal" class="fixed inset-0 bg-slate-900/75 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+  <div class="modal-panel bg-gradient-to-br from-indigo-600 via-purple-600 to-pink-500 rounded-3xl max-w-md w-full p-7 shadow-2xl text-white text-center space-y-4">
+    <div id="introLevelStars" class="text-4xl tracking-widest">⭐</div>
+    <div class="font-game text-4xl font-bold" id="introTitle">Level 1 Challenge</div>
+    <div class="text-sm text-white/90" id="introDesc">Answer to unlock your checkout!</div>
+    <div class="flex justify-center gap-2 text-xs font-bold" id="introChips"></div>
+    <button id="introGoBtn" onclick="beginQuestion()" class="w-full py-4 rounded-2xl bg-white text-indigo-700 font-game font-bold text-2xl shadow-lg hover:scale-[1.02] active:scale-95 transition">I'm Ready! 🚀</button>
+    <button onclick="cancelChallenge()" class="text-xs font-bold text-white/70 hover:text-white">Cancel</button>
+  </div>
+</div>
+
+<!-- MODAL: QUESTION -->
+<div id="mathModal" class="fixed inset-0 bg-slate-900/70 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+  <div id="mathPanel" class="modal-panel bg-white rounded-3xl max-w-xl w-full p-6 shadow-2xl space-y-5 max-h-[94vh] overflow-y-auto">
+    <div class="flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2 flex-wrap">
+        <span id="mathTeksBadge" class="px-3 py-1 rounded-full bg-indigo-100 text-indigo-800 text-xs font-extrabold">TEKS</span>
+        <span id="mathLevelBadge" class="px-3 py-1 rounded-full bg-amber-100 text-amber-800 text-xs font-extrabold">Level 1</span>
+        <span id="mathStreakBadge" class="hidden px-3 py-1 rounded-full bg-orange-100 text-orange-700 text-xs font-extrabold"></span>
+      </div>
+      <div id="timerWrap" class="hidden relative w-12 h-12 shrink-0">
+        <svg class="w-12 h-12 -rotate-90" viewBox="0 0 48 48"><circle cx="24" cy="24" r="20" stroke="#e2e8f0" stroke-width="5" fill="none"/><circle id="timerRing" class="timer-ring" cx="24" cy="24" r="20" stroke="#6366f1" stroke-width="5" fill="none" stroke-linecap="round" stroke-dasharray="125.66" stroke-dashoffset="0"/></svg>
+        <div id="timerText" class="absolute inset-0 flex items-center justify-center font-game font-bold text-sm">30</div>
+      </div>
+    </div>
+    <div>
+      <div class="text-xs font-bold text-slate-400 mb-1" id="mathWho"></div>
+      <h3 class="font-game text-2xl font-semibold text-slate-900 leading-snug" id="mathQuestionText">Loading…</h3>
+    </div>
+    <div id="mathChoicesGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+    <div id="mathFeedback" class="hidden rounded-2xl p-4 text-sm font-bold text-center"></div>
+    <div class="flex justify-between items-center">
+      <span class="text-[11px] text-slate-400" id="mathSource"></span>
+      <button id="mathCloseBtn" onclick="cancelChallenge()" class="px-4 py-2 rounded-xl text-xs font-bold text-slate-500 hover:bg-slate-100">Cancel</button>
+      <button id="mathDoneBtn" onclick="closeModal('mathModal')" class="hidden px-5 py-2.5 rounded-xl bg-slate-900 text-white text-sm font-bold">OK</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: LEVEL UP -->
+<div id="levelUpModal" class="fixed inset-0 bg-slate-900/80 z-[60] hidden items-center justify-center p-4" onclick="closeModal('levelUpModal')">
+  <div class="levelup-in text-center space-y-3">
+    <div class="text-8xl">🎖️</div>
+    <div class="font-game text-6xl font-bold shine">LEVEL UP!</div>
+    <div id="levelUpText" class="font-game text-2xl text-white font-semibold"></div>
+    <div class="text-xs text-white/60 font-bold">tap to continue</div>
+  </div>
+</div>
+
+<!-- MODAL: UPLOAD ITEM -->
+<div id="uploadItemModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+  <div class="modal-panel bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto">
+    <div class="flex items-center justify-between">
+      <h3 class="font-game text-2xl font-bold">Upload New Item</h3>
+      <button onclick="closeModal('uploadItemModal')" class="w-8 h-8 rounded-full bg-slate-100 font-bold text-slate-600">✕</button>
+    </div>
+    <div class="space-y-3">
+      <div>
+        <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Item Photo (iPad Camera / Library)</label>
+        <div class="flex items-center gap-3">
+          <div id="uploadPreviewBox" class="w-16 h-16 rounded-2xl bg-slate-100 border border-dashed border-slate-300 flex items-center justify-center text-2xl overflow-hidden shrink-0">📦</div>
+          <input id="newItemImage" type="file" accept="image/*" onchange="previewUploadedImage(event)" class="text-xs text-slate-600 file:mr-3 file:py-2 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-indigo-50 file:text-indigo-700" />
+        </div>
+      </div>
+      <div>
+        <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Item Name</label>
+        <input id="newItemName" type="text" placeholder="e.g. Connect 4, Uno Cards..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-indigo-500 outline-none text-sm font-semibold" />
+      </div>
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Item Type</label>
+          <select id="newItemType" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-sm font-semibold outline-none">
+            <option value="checkout">Checkout Item</option><option value="game">Game Sign-Up</option><option value="keep">Keep It! (No Return)</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Max Group</label>
+          <input id="newItemMaxGroup" type="number" min="1" max="10" value="1" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold outline-none" />
+        </div>
+      </div>
+    </div>
+    <div class="flex gap-3 pt-2">
+      <button onclick="closeModal('uploadItemModal')" class="flex-1 py-3 rounded-2xl bg-slate-100 text-slate-700 font-bold">Cancel</button>
+      <button onclick="saveNewItem()" class="flex-1 py-3 rounded-2xl bg-indigo-600 text-white font-extrabold hover:bg-indigo-700">Save Item</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: ADD MARKER -->
+<div id="addMarkerModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+  <div class="modal-panel bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl space-y-4">
+    <h3 class="font-game text-2xl font-bold">Add New Marker</h3>
+    <div class="space-y-3">
+      <div><label class="block text-xs font-bold text-slate-600 uppercase mb-1">Marker Code / Number</label>
+        <input id="addMarkerCode" type="text" placeholder="e.g. 999 or YG3" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-bold uppercase outline-none focus:border-indigo-500" /></div>
+      <div><label class="block text-xs font-bold text-slate-600 uppercase mb-1">Cap Color</label>
+        <input id="addMarkerColor" type="color" value="#6366f1" class="w-full h-11 rounded-xl border border-slate-200 cursor-pointer" /></div>
+    </div>
+    <div class="flex gap-2">
+      <button onclick="closeModal('addMarkerModal')" class="flex-1 py-2.5 rounded-xl bg-slate-100 text-slate-700 font-bold">Cancel</button>
+      <button onclick="saveNewMarker()" class="flex-1 py-2.5 rounded-xl bg-slate-900 text-white font-bold">Add Marker</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: CONFIRM RESET -->
+<div id="confirmModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+  <div class="modal-panel bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl space-y-4 text-center">
+    <div class="text-4xl">⚠️</div>
+    <h3 class="text-lg font-extrabold">Reset All Data?</h3>
+    <p class="text-sm text-slate-500">Restores default markers and items, and clears all logs, queues, votes, XP and badges.</p>
+    <div class="flex gap-3">
+      <button onclick="closeModal('confirmModal')" class="flex-1 py-2.5 rounded-xl bg-slate-100 text-slate-700 font-bold">Cancel</button>
+      <button onclick="executeFullReset()" class="flex-1 py-2.5 rounded-xl bg-rose-600 text-white font-bold">Yes, Reset</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ===================== CONFIG =====================
+const SUPABASE_URL = 'https://aiczpuoskwzqtzvoomll.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_wMVaIIC55i2IhcR4DKXweg_RZtJdUTY';
+// Offline snapshot: Grade 4 Mathematics, checked TEKS questions from question_bank
+// Format: [teks, difficulty, prompt, choices[], answerIdx, explanation]
+const SNAPSHOT_G4_MATH = [["4.1.A",2,"A recipe uses 3/4 cup of flour for one batch. How much flour for 2 batches?",["1 1/2 cups","3/4 cup","1 cup","2 cups"],0,"3/4 times 2 is 6/4, or 1 1/2."],["4.1.B",2,"Which is a good plan for 125 + 238?",["Add the ones, tens, and hundreds","Subtract 125 from 238","Multiply them","Guess"],0,"Break it by place value."],["4.1.C",2,"Which tool measures an angle?",["Ruler","Scale","Protractor","Thermometer"],2,"A protractor measures angles."],["4.1.D",2,"Which expression means 4 more than 3 times a number n?",["4n + 3","n + 7","3n + 4","3 + 4n"],2,"3 times n is 3n, plus 4."],["4.1.E",2,"Which shows 3 x 12?",["12 rows of 12 squares","3 rows of 12 squares","3 rows of 3 squares","4 rows of 12 squares"],1,"3 rows of 12 is 3 x 12."],["4.1.F",2,"36 / 9 = 4. What is 4 x 9?",["13","32","45","36"],3,"Multiplication and division are inverse operations."],["4.1.G",2,"Which best explains why 3/6 equals 1/2?",["3 is bigger than 1","Both fractions name the same amount of the whole","6 is half of 3","Both have a 3"],1,"Equivalent fractions name the same amount."],["4.10.A",2,"Store rent is the same every month. What type of expense is it?",["Variable","Profit","Income","Fixed"],3,"A fixed expense stays the same."],["4.10.B",3,"You sell 10 cookies at 2 dollars each and spent 8 dollars on ingredients. What is the profit?",["12 dollars","20 dollars","8 dollars","28 dollars"],0,"Income is 20 and costs are 8, so profit is 12."],["4.10.B",2,"A shop sells a toy for 12 dollars. It cost 7 dollars to make. What is the profit?",["5 dollars","19 dollars","7 dollars","12 dollars"],0,"12 minus 7 is 5."],["4.10.C",2,"Which is an advantage of a savings account?",["It makes money disappear","It costs more than you save","You can never use it","It keeps money safe and may earn interest"],3,"Banks keep savings safe."],["4.10.C",3,"A piggy bank earns no interest but a bank savings account may. Which is an advantage of the bank?",["It is easier to break","It is smaller","It can earn interest","It has no rules"],2,"Interest adds to savings."],["4.10.D",2,"You get a 10 dollar allowance. Which is a good way to use it?",["Spend some, save some, share some","Spend it all at once","Hide it forever","Lose it"],0,"Balance spending, saving, and sharing."],["4.10.D",3,"Of 10 dollars, you spend 5 and save 3. How much is left to share?",["8 dollars","3 dollars","5 dollars","2 dollars"],3,"10 minus 5 minus 3 is 2."],["4.10.E",3,"A bank lends money to a family to buy a house. What is this?",["Saving","A gift","A game","Lending and borrowing"],3,"The bank lends and the family borrows."],["4.10.E",2,"What is one purpose of a bank?",["Sell toys","Keep money safe and lend money","Bake bread","Plant trees"],1,"Banks keep, lend, and borrow."],["4.2.A",3,"The value of the digit 5 in 5 is how much compared with the value of the digit 5 in 50?",["1/100 as much","10 times as much","100 times as much","1/10 as much"],3,"Moving one place to the left makes the value 10 times as much; one place to the right makes it 1/10 as much."],["4.2.A",3,"The value of the digit 5 in 500 is how much compared with the value of the digit 5 in 50,000?",["100 times as much","1/100 as much","1/10 as much","10 times as much"],1,"Moving one place to the left makes the value 10 times as much; one place to the right makes it 1/10 as much."],["4.2.A",3,"The value of the digit 6 in 0.06 is how much compared with the value of the digit 6 in 0.6?",["1/10 as much","100 times as much","1/100 as much","10 times as much"],0,"Moving one place to the left makes the value 10 times as much; one place to the right makes it 1/10 as much."],["4.2.A",2,"The digit 5 in 5,000 has a value that is how many times the value of the digit 5 in 500?",["10,000","1,000","10","1,000,000"],2,"Each place is 10 times the place to its right. 1 place apart is 10 times."],["4.2.A",3,"The digit 8 in 800 has a value that is how many times the value of the digit 8 in 8?",["10","100","10,000","100,000"],1,"Each place is 10 times the place to its right. 2 places apart is 100 times."],["4.2.A",3,"The digit 3 in 300,000 has a value that is how many times the value of the digit 3 in 3?",["100,000","1,000","10","1,000,000"],0,"Each place is 10 times the place to its right. 5 places apart is 100,000 times."],["4.2.B",3,"What is the value of the digit 9 in 9.64?",["9","0.09","90","0.9"],0,"The 9 is in the ones place, so its value is 9."],["4.2.B",3,"What is the value of the digit 3 in 72,153,968?",["30,000","300","3,000","3"],2,"The 3 is in the thousands place, so its value is 3,000."],["4.2.B",3,"Which is the expanded notation for 76,010?",["70,000 + 60,000 + 10","70,000 + 6,000 + 10","700,000 + 6,000 + 10","7,000 + 6,000 + 10"],1,"Write the value of each digit, then add."],["4.2.B",3,"What is the value of the digit 2 in 5.26?",["20","2","0.02","0.2"],3,"The 2 is in the tenths place, so its value is 0.2."],["4.2.B",3,"What is the value of the digit 9 in 29,184,635?",["9,000,000","900,000,000","900,000","9"],0,"The 9 is in the millions place, so its value is 9,000,000."],["4.2.B",3,"What is the value of the digit 4 in 293,417,586?",["40,000","4,000,000","4","400,000"],3,"The 4 is in the hundred thousands place, so its value is 400,000."],["4.2.B",3,"Which is the expanded notation for 18,008?",["10,000 + 800 + 8","1,000 + 8,000 + 8","10,000 + 8,000 + 8","100,000 + 8,000 + 8"],2,"Write the value of each digit, then add."],["4.2.C",3,"Which symbol makes this statement true?  5,124,736 ___ 5,124,376",["equal to (=)","less than (<)","greater than (>)"],2,"Compare from the greatest place value. 5,124,736 is greater than 5,124,376."],["4.2.C",3,"Which list shows the numbers in order from greatest to least?  645,260,000, 645,006,800, 645,068,000",["645,006,800, 645,068,000, 645,260,000","645,260,000, 645,068,000, 645,006,800","645,260,000, 645,006,800, 645,068,000","645,068,000, 645,260,000, 645,006,800"],1,"Compare the digits from the left, starting with the greatest place value."],["4.2.C",2,"Which symbol makes this statement true?  2,329,108 ___ 945,105",["greater than (>)","less than (<)","equal to (=)"],0,"Compare from the greatest place value. 2,329,108 is greater than 945,105."],["4.2.C",3,"Which list shows the numbers in order from greatest to least?  66,113,000, 67,040,000, 66,220,000",["67,040,000, 66,113,000, 66,220,000","66,113,000, 66,220,000, 67,040,000","67,040,000, 66,220,000, 66,113,000","66,220,000, 67,040,000, 66,113,000"],2,"Compare the digits from the left, starting with the greatest place value."],["4.2.C",3,"Which symbol makes this statement true?  632,042,657 ___ 632,044,657",["greater than (>)","less than (<)","equal to (=)"],1,"Compare from the greatest place value. 632,042,657 is less than 632,044,657."],["4.2.D",2,"What is 36,447 rounded to the nearest hundred?",["36,400","36,300","36,000","36,500"],0,"Look at the digit to the right of the hundred place: less than 5 rounds down."],["4.2.D",3,"What is 67,704 rounded to the nearest thousand?",["70,000","68,000","67,700","69,000"],1,"Look at the digit to the right of the thousand place: 5 or more rounds up."],["4.2.D",3,"What is 24,753 rounded to the nearest thousand?",["24,000","24,800","26,000","25,000"],3,"Look at the digit to the right of the thousand place: 5 or more rounds up."],["4.2.D",3,"What is 326,091 rounded to the nearest thousand?",["326,100","330,000","327,000","326,000"],3,"Look at the digit to the right of the thousand place: less than 5 rounds down."],["4.2.D",3,"What is 130,724 rounded to the nearest thousand?",["132,000","130,700","131,000","130,000"],2,"Look at the digit to the right of the thousand place: 5 or more rounds up."],["4.2.E",2,"A bar is split into 10 equal parts. 2 parts are shaded. Which decimal names the shaded part?",["0.02","0.2","1.2","2.0"],1,"2 out of 10 is 0.2."],["4.2.E",3,"Nia has 4 dimes and 3 pennies. What decimal shows the part of a dollar Nia has?",["0.4","0.34","4.3","0.43"],3,"4 dimes is 40 cents and 3 pennies is 3 cents: 43 cents = $0.43."],["4.2.E",3,"Cara has 7 dimes and 7 pennies. What decimal shows the part of a dollar Cara has?",["0.77","0.87","0.7","7.7"],0,"7 dimes is 70 cents and 7 pennies is 7 cents: 77 cents = $0.77."],["4.2.E",2,"A hundreds grid has 87 of its 100 squares shaded. Which decimal names the shaded part?",["8.7","0.78","0.87","87.00"],2,"87 out of 100 is 0.87."],["4.2.E",2,"A bar is split into 10 equal parts. 9 parts are shaded. Which decimal names the shaded part?",["0.9","1.9","0.09","9.0"],0,"9 out of 10 is 0.9."],["4.2.F",3,"Which list shows the decimals in order from least to greatest?  8.39, 8.95, 8.70",["8.95, 8.70, 8.39","8.39, 8.70, 8.95","8.70, 8.39, 8.95","8.39, 8.95, 8.70"],1,"Compare the digits from the left, one place at a time."],["4.2.F",3,"Which symbol makes this statement true?  0.78 ___ 0.69",["less than (<)","equal to (=)","greater than (>)"],2,"Line up the decimal points and compare place by place from the left."],["4.2.F",3,"Which symbol makes this statement true?  2.3 ___ 2.4",["equal to (=)","less than (<)","greater than (>)"],1,"Line up the decimal points and compare place by place from the left."],["4.2.F",3,"Which symbol makes this statement true?  3.2 ___ 3.6",["less than (<)","greater than (>)","equal to (=)"],0,"Line up the decimal points and compare place by place from the left."],["4.2.F",3,"Which list shows the decimals in order from greatest to least?  8.94, 8.62, 8.31",["8.94, 8.31, 8.62","8.62, 8.94, 8.31","8.94, 8.62, 8.31","8.31, 8.62, 8.94"],2,"Compare the digits from the left, one place at a time."],["4.2.G",2,"Which fraction is equal to 0.6?",["6/10","6/100","60/10","7/10"],0,"0.6 is 6 tenths, which is 6/10."],["4.2.G",3,"Which fraction is equal to 0.55?",["55/1000","55/10","56/100","55/100"],3,"0.55 is 55 hundredths, which is 55/100."],["4.2.G",2,"Which decimal is equal to 9/10?",["0.09","0.9","9.00","1.9"],1,"9/10 is 9 tenths, which is 0.9."],["4.2.G",2,"Which decimal is equal to 8/10?",["8.00","1.8","0.8","0.08"],2,"8/10 is 8 tenths, which is 0.8."],["4.2.H",4,"A number line from 0.2 to 0.3 is split into 10 equal parts. A point is on the seventh mark after 0.2. Which decimal names the point?",["0.72","0.37","0.07","0.27"],3,"Each mark is 0.01, so the point is 7 hundredths past 0.2: 0.27."],["4.2.H",4,"A number line from 0.3 to 0.4 is split into 10 equal parts. A point is on the fourth mark after 0.3. Which decimal names the point?",["0.44","0.34","0.3","0.43"],1,"Each mark is 0.01, so the point is 4 hundredths past 0.3: 0.34."],["4.2.H",2,"A number line from 0 to 1 is split into 10 equal parts. A point is on the fourth mark after 0. Which decimal names the point?",["0.4","0.04","0.6","4.0"],0,"Each mark is 0.1, so 4 marks is 0.4."],["4.2.H",4,"A number line from 0.1 to 0.2 is split into 10 equal parts. A point is on the fifth mark after 0.1. Which decimal names the point?",["0.51","0.25","0.1","0.15"],3,"Each mark is 0.01, so the point is 5 hundredths past 0.1: 0.15."],["4.2.H",2,"A number line from 0 to 1 is split into 10 equal parts. A point is on the seventh mark after 0. Which decimal names the point?",["0.07","7.0","0.7","0.3"],2,"Each mark is 0.1, so 7 marks is 0.7."],["4.3.A",3,"Which sum is equal to 7/3?",["1/3 + 1/3 + 1/3 + 1/3 + 1/3 + 1/3 + 1/3","1/3 + 1/3 + 1/3 + 1/3 + 1/3 + 1/3 + 1/3 + 1/3","1/7 + 1/7 + 1/7","1/3 + 1/3 + 1/3 + 1/3 + 1/3 + 1/3"],0,"7/3 is 7 parts that are each 1/3."],["4.3.A",3,"Which fraction is equal to 1/6 + 1/6 + 1/6 + 1/6 + 1/6 + 1/6 + 1/6?",["1/42","6/6","7/13","7/6"],3,"Adding 7 parts that are each 1/6 gives 7/6."],["4.3.A",3,"Which sum is equal to 5/4?",["1/5 + 1/5 + 1/5 + 1/5 + 1/5","1/4 + 1/4 + 1/4 + 1/4 + 1/4","1/4 + 1/4 + 1/4 + 1/4","1/4 + 1/4 + 1/4 + 1/4 + 1/4 + 1/4"],1,"5/4 is 5 parts that are each 1/4."],["4.3.A",3,"Which fraction is equal to 1/4 + 1/4 + 1/4 + 1/4 + 1/4 + 1/4 + 1/4 + 1/4?",["8/4","7/4","8/12","1/32"],0,"Adding 8 parts that are each 1/4 gives 8/4."],["4.3.A",3,"Which sum is equal to 3/10?",["1/11 + 1/11 + 1/11","1/10 + 1/10 + 1/10 + 1/10","1/10 + 1/10 + 1/10","1/3 + 1/3 + 1/3 + 1/3 + 1/3 + 1/3 + 1/3 + 1/3 + 1/3 + 1/3"],2,"3/10 is 3 parts that are each 1/10."],["4.3.B",3,"Which shows 5/5 broken into a sum of fractions with the same denominator?",["1/5 + 3/5","1/5 + 5/5","1/5 + 4/5","1/5 + 4/10"],2,"1 + 4 = 5, so 5/5 = 1/5 + 4/5."],["4.3.B",3,"Which shows 3/6 broken into a sum of fractions with the same denominator?",["1/6 + 1/6","1/6 + 2/6","1/6 + 3/6","1/6 + 2/12"],1,"1 + 2 = 3, so 3/6 = 1/6 + 2/6."],["4.3.B",3,"Which shows 7/8 broken into a sum of fractions with the same denominator?",["1/8 + 7/8","1/8 + 5/8","2/8 + 7/8","1/8 + 6/8"],3,"1 + 6 = 7, so 7/8 = 1/8 + 6/8."],["4.3.B",3,"Which shows 5/8 broken into a sum of fractions with the same denominator?",["1/8 + 4/8","1/8 + 5/8","1/8 + 4/16","1/8 + 3/8"],0,"1 + 4 = 5, so 5/8 = 1/8 + 4/8."],["4.3.C",3,"Which fraction is equivalent to 1/6?",["3/9","3/18","2/7","3/6"],1,"Multiply the top and bottom by 3: 1/6 = 3/18."],["4.3.C",3,"Which fraction is equivalent to 1/4?",["1/8","3/6","2/8","2/4"],2,"Multiply the top and bottom by 2: 1/4 = 2/8."],["4.3.C",2,"Which statement about equivalent fractions is true?",["They always have the same numerator.","They name the same amount of the same whole.","They name different amounts.","They always have the same denominator."],1,"Equivalent fractions name the same point on the number line."],["4.3.C",3,"Are 2/5 and 9/20 equivalent fractions?",["Yes","No"],1,"2/5 = 8/20, which is not 9/20."],["4.3.C",3,"Are 1/3 and 5/12 equivalent fractions?",["No","Yes"],0,"1/3 = 4/12, which is not 5/12."],["4.3.D",3,"Which symbol makes this statement true?  1/8 ___ 1/4",["equal to (=)","greater than (>)","less than (<)"],2,"Compare using a common denominator or benchmarks: 1/8 is less than 1/4."],["4.3.D",3,"Which symbol makes this statement true?  3/4 ___ 4/5",["less than (<)","greater than (>)","equal to (=)"],0,"Compare using a common denominator or benchmarks: 3/4 is less than 4/5."],["4.3.D",3,"Which fraction is the greatest?",["1/4","3/8","1/2","3/4"],3,"3/4 is greater than 1/2, and 1/2 is greater than 3/8 and 1/4."],["4.3.D",3,"Which symbol makes this statement true?  7/8 ___ 9/10",["equal to (=)","less than (<)","greater than (>)"],1,"Compare using a common denominator or benchmarks: 7/8 is less than 9/10."],["4.3.D",3,"Lena walked 1/2 of a mile. Jo walked 9/12 of a mile. Which statement is true?",["Lena walked farther.","Jo walked farther.","They walked the same distance."],1,"1/2 compared with 9/12: Jo walked farther."],["4.3.D",3,"A friend says 1/8 is greater than 1/4 because 8 is greater than 4. What is wrong?",["More equal parts means smaller parts, so 1/8 is less than 1/4.","8 is not greater than 4.","1/8 and 1/4 are equal.","Nothing is wrong."],0,"A bigger denominator (with the same numerator) means smaller pieces."],["4.3.D",3,"Omar walked 2/5 of a mile. Hana walked 1/2 of a mile. Which statement is true?",["They walked the same distance.","Omar walked farther.","Hana walked farther."],2,"2/5 compared with 1/2: Hana walked farther."],["4.3.D",3,"Which comparison is true?",["1/2 < 3/8","1/2 = 3/8","1/2 > 3/8","3/8 > 5/8"],2,"1/2 = 4/8, and 4/8 is greater than 3/8."],["4.3.D",3,"Which symbol makes this statement true?  1/3 ___ 3/5",["less than (<)","greater than (>)","equal to (=)"],0,"Compare using a common denominator or benchmarks: 1/3 is less than 3/5."],["4.3.E",3,"Ben ate 4/10 of a garden. Then Jo ate 1/10 of the same garden. How much of the garden is left? (The whole garden is 10/10.)",["5/20","6/10","9/10","5/10"],3,"10/10 − 4/10 − 1/10 = 5/10."],["4.3.E",2,"What is 2/5 + 1/5?",["3/5","3/6","2/5","4/5"],0,"The denominators match, so add the numerators: 2 + 1 = 3, and the denominator stays 5."],["4.3.E",2,"What is 2/5 + 4/5?",["8/5","2/5","6/5","7/5"],2,"The denominators match, so add the numerators: 2 + 4 = 6, and the denominator stays 5."],["4.3.E",2,"What is 3/4 + 2/4?",["5/5","5/4","1/4","6/4"],1,"The denominators match, so add the numerators: 3 + 2 = 5, and the denominator stays 4."],["4.3.E",2,"What is 5/12 − 3/12?",["3/12","2/13","2/24","2/12"],3,"Subtract the numerators: 5 − 3 = 2. The denominator stays 12."],["4.3.E",2,"What is 5/8 − 2/8?",["3/8","4/8","7/8","3/9"],0,"Subtract the numerators: 5 − 2 = 3. The denominator stays 8."],["4.3.E",2,"What is 6/12 − 5/12?",["2/12","1/12","1/24","11/12"],1,"Subtract the numerators: 6 − 5 = 1. The denominator stays 12."],["4.3.E",3,"Which equation is true?",["5/8 + 2/8 = 10/8","5/8 + 2/8 = 7/8","5/8 + 2/8 = 3/8","5/8 + 2/8 = 7/16"],1,"Add the numerators and keep the denominator: 5 + 2 = 7."],["4.3.E",3,"Zoe ate 2/6 of a garden and Tia ate 2/6 of the same garden. How much of the garden did they eat in all?",["1/6","5/6","4/6","2/6"],2,"2/6 + 2/6 = 4/6."],["4.3.E",3,"Max ate 3/5 of a pan of brownies and Hana ate 1/5 of the same pan of brownies. How much of the pan of brownies did they eat in all?",["4/5","2/5","5/5","1/5"],0,"3/5 + 1/5 = 4/5."],["4.3.F",3,"Which benchmark fraction (0, 1/4, 1/2, 3/4, 1) is closest to 3/10?",["3/4","1/4","1","0"],1,"3/10 = 0.3, and the closest benchmark is 1/4."],["4.3.F",3,"Which benchmark fraction (0, 1/4, 1/2, 3/4, 1) is closest to 8/10?",["1","1/2","3/4","0"],2,"8/10 = 0.8, and the closest benchmark is 3/4."],["4.3.F",3,"Which benchmark fraction (0, 1/4, 1/2, 3/4, 1) is closest to 9/10?",["3/4","1/4","0","1"],3,"9/10 = 0.9, and the closest benchmark is 1."],["4.3.F",3,"Eli adds 1/2 + 3/4. About how large is the sum?",["greater than 1","less than 1","less than 1/2","exactly 1/2"],0,"1/2 + 3/4 is more than 1/2 + 1/2 = 1, so the sum is greater than 1."],["4.3.F",4,"Estimate 4/10 + 5/10 by rounding each fraction to the closest benchmark (0, 1/4, 1/2, 3/4, or 1). What is the estimate?",["1/2","1","3/4","0"],1,"4/10 is close to 1/2 and 5/10 is close to 1/2. 1/2 + 1/2 = 1."],["4.3.F",4,"Estimate 3/10 + 3/10 by rounding each fraction to the closest benchmark (0, 1/4, 1/2, 3/4, or 1). What is the estimate?",["1/2","1","0","1/4"],0,"3/10 is close to 1/4 and 3/10 is close to 1/4. 1/4 + 1/4 = 1/2."],["4.3.F",3,"Maya says 3/8 + 2/8 = 5/16. Which explains her mistake?",["She should have subtracted.","She should have multiplied the numerators.","She should have added the denominators.","When the denominators are the same, the denominator stays the same: the answer is 5/8."],3,"Add only the numerators when the denominators match."],["4.3.G",2,"A number line from 0 to 1 is split into 10 equal parts. A point is on the mark that is 9 parts from 0. Which fraction names the point?",["1/9","9/100","9/10","10/10"],2,"Each part is 1/10, so 9 parts is 9/10."],["4.3.G",2,"A number line from 0 to 1 is split into 10 equal parts. A point is on the mark that is 8 parts from 0. Which decimal names the point?",["0.08","0.2","1.8","0.8"],3,"Each part is 0.1, so 8 parts is 0.8."],["4.3.G",2,"A number line from 0 to 1 is split into 10 equal parts. A point is on the mark that is 5 parts from 0. Which fraction names the point?",["1/5","6/10","5/10","5/100"],2,"Each part is 1/10, so 5 parts is 5/10."],["4.3.G",2,"A number line from 0 to 1 is split into 10 equal parts. A point is on the mark that is 4 parts from 0. Which decimal names the point?",["0.4","0.6","0.04","1.4"],0,"Each part is 0.1, so 4 parts is 0.4."],["4.3.G",2,"A number line from 0 to 1 is split into 10 equal parts. A point is on the mark that is 8 parts from 0. Which fraction names the point?",["1/8","8/10","8/100","2/10"],1,"Each part is 1/10, so 8 parts is 8/10."],["4.4.A",3,"What is 14.22 − 1.72?",["125.00","12.50","12.60","11.50"],1,"Line up the decimal points and subtract: 14.22 − 1.72 = 12.50."],["4.4.A",2,"What is 7,377 + 2,310?",["9,687","9,787","10,687","9,677"],0,"Add place by place, regrouping when a place has 10 or more: 7,377 + 2,310 = 9,687."],["4.4.A",2,"What is 4,390 + 4,285?",["8,775","8,665","8,575","8,675"],3,"Add place by place, regrouping when a place has 10 or more: 4,390 + 4,285 = 8,675."],["4.4.A",2,"What is 4,220 + 3,233?",["7,353","7,453","7,553","7,463"],1,"Add place by place, regrouping when a place has 10 or more: 4,220 + 3,233 = 7,453."],["4.4.A",3,"What is 19.26 + 13.57?",["33.83","32.93","32.83","31.83"],2,"Line up the decimal points and add: 19.26 + 13.57 = 32.83."],["4.4.A",3,"What is 4,715 − 2,484?",["2,241","2,221","2,131","2,231"],3,"Subtract place by place, regrouping when needed: 4,715 − 2,484 = 2,231."],["4.4.A",3,"What is 7,901 − 5,752?",["2,159","3,149","2,149","2,049"],2,"Subtract place by place, regrouping when needed: 7,901 − 5,752 = 2,149."],["4.4.A",3,"What is 5,870 − 1,298?",["4,572","4,472","4,562","5,572"],0,"Subtract place by place, regrouping when needed: 5,870 − 1,298 = 4,572."],["4.4.A",3,"What is 7.73 + 7.08?",["14.91","148.10","13.81","14.81"],3,"Line up the decimal points and add: 7.73 + 7.08 = 14.81."],["4.4.B",2,"What is 94 × 10?",["9,400","94,000","94","940"],3,"Multiplying by 10 moves each digit 1 place to the left: 940."],["4.4.B",3,"What is 10 × 830?",["8,300","840","830","830,000"],0,"Multiplying by 10 moves each digit 1 place to the left: 8,300."],["4.4.B",2,"What is 32 × 10?",["3,200","32,000","320","42"],2,"Multiplying by 10 moves each digit 1 place to the left: 320."],["4.4.B",2,"What is 15 × 100?",["15,000","1,500","150","115"],1,"Multiplying by 100 moves each digit 2 places to the left: 1,500."],["4.4.C",2,"Which number is a perfect square?",["74","33","30","25"],3,"5 × 5 = 25, so 25 is a perfect square."],["4.4.C",2,"What is 10 × 10?",["20","100","110","90"],1,"10 × 10 = 100."],["4.4.C",2,"What is 7 × 7?",["49","56","14","42"],0,"7 × 7 = 49."],["4.4.C",3,"Which expression finds the total area of an area model for 12 × 24, using the parts 10 + 2 and 20 + 4?",["10 × 20 + 10 × 4 + 2 × 20 + 2 + 4","10 × 20 + 10 × 4 + 2 × 20 + 2 × 4","10 + 20 + 2 + 4","10 × 20 + 2 × 4"],1,"Multiply every part by every part: 10 × 20 + 10 × 4 + 2 × 20 + 2 × 4 = 288."],["4.4.C",3,"Which expression finds the total area of an area model for 29 × 46, using the parts 20 + 9 and 40 + 6?",["20 × 40 + 20 × 6 + 9 × 40 + 9 × 6","20 + 40 + 9 + 6","20 × 40 + 20 × 6 + 9 × 40 + 9 + 6","20 × 40 + 9 × 6"],0,"Multiply every part by every part: 20 × 40 + 20 × 6 + 9 × 40 + 9 × 6 = 1334."],["4.4.C",3,"Which expression finds the total area of an area model for 45 × 29, using the parts 40 + 5 and 20 + 9?",["40 × 20 + 40 × 9 + 5 × 20","40 × 20 + 5 × 9","40 × 20 + 40 × 9 + 5 × 20 + 5 × 9","40 × 20 + 40 × 9 + 5 × 20 + 5 + 9"],2,"Multiply every part by every part: 40 × 20 + 40 × 9 + 5 × 20 + 5 × 9 = 1305."],["4.4.D",3,"What is 4,048 × 7?",["28,436","4,055","28,336","29,336"],2,"4,048 × 7 = 28,336."],["4.4.D",3,"What is 2,043 × 3?",["6,029","6,119","7,129","6,129"],3,"2,043 × 3 = 6,129."],["4.4.D",3,"A school has 25 rows with 18 chairs in each. How many chairs are there in all?",["550","450","460","43"],1,"25 × 18 = 450."],["4.4.D",3,"What is 81 × 84?",["6,904","6,804","6,704","6,814"],1,"81 × 84 = 6,804."],["4.4.D",3,"What is 8,712 × 5?",["43,560","43,660","8,717","43,550"],0,"8,712 × 5 = 43,560."],["4.4.D",3,"A school has 26 trays with 33 muffins in each. How many muffins are there in all?",["858","59","868","848"],0,"26 × 33 = 858."],["4.4.D",3,"What is 70 × 25?",["1,850","1,740","1,750","1,650"],2,"70 × 25 = 1,750."],["4.4.D",3,"What is 61 × 43?",["2,633","2,613","2,523","2,623"],3,"61 × 43 = 2,623."],["4.4.E",2,"Which equation can be used to find 126 ÷ 3?",["126 − □ = 3","□ × 126 = 3","126 × 3 = □","3 × □ = 126"],3,"Division asks what number times 3 makes 126."],["4.4.E",3,"A 3-row array has 24 counters in all. Which equation matches finding the number of counters in each row?",["24 + 3 = □","24 × 3 = □","24 ÷ 3 = □","3 − 24 = □"],2,"Splitting 24 into 3 equal rows is 24 ÷ 3."],["4.4.E",2,"Which equation can be used to find 1,164 ÷ 4?",["□ × 1,164 = 4","4 + □ = 1,164","4 × □ = 1,164","1,164 − □ = 4"],2,"Division asks what number times 4 makes 1,164."],["4.4.E",4,"Which breaks 192 ÷ 8 into two easier divisions that give the right answer?",["(160 ÷ 8) + (32 ÷ 8)","(168 ÷ 8) + (32 ÷ 8)","(160 ÷ 8) + (33 ÷ 8)","(160 ÷ 8) × (32 ÷ 8)"],0,"192 = 160 + 32, and each part divides evenly by 8: 20 + 4 = 24."],["4.4.E",4,"Which breaks 162 ÷ 3 into two easier divisions that give the right answer?",["(150 ÷ 3) × (12 ÷ 3)","(150 ÷ 3) + (12 ÷ 3)","(150 ÷ 3) + (13 ÷ 3)","(153 ÷ 3) + (12 ÷ 3)"],1,"162 = 150 + 12, and each part divides evenly by 3: 50 + 4 = 54."],["4.4.F",3,"Raj puts 1,152 stickers equally into 9 pages. How many stickers go in each?",["1,143","138","128","129"],2,"1,152 ÷ 9 = 128."],["4.4.F",3,"Dev puts 2,079 books equally into 9 shelves. How many books go in each?",["241","231","221","232"],1,"2,079 ÷ 9 = 231."],["4.4.F",3,"What is 7,044 ÷ 6?",["1,174","1,173","1,176","1,164"],0,"7,044 ÷ 6 = 1,174, because 6 × 1,174 = 7,044."],["4.4.F",3,"What is 938 ÷ 7?",["124","234","144","134"],3,"938 ÷ 7 = 134, because 7 × 134 = 938."],["4.4.F",3,"Maya divides 612 by 3 and gets 24. Which tells whether the answer is reasonable?",["Yes, because 6 ÷ 3 = 2","No, because 612 is odd","Yes, because 24 is less than 612","No, because 3 × 24 = 72, which is not 612"],3,"Check with multiplication: 3 × 24 = 72, not 612. The correct answer is 204."],["4.4.F",3,"What is 1,668 ÷ 4?",["517","419","417","407"],2,"1,668 ÷ 4 = 417, because 4 × 417 = 1,668."],["4.4.G",2,"Estimate 699 + 778 by rounding each number to the nearest ten. What is the estimate?",["1,490","1,577","1,470","1,480"],3,"699 rounds to 700 and 778 rounds to 780. 700 + 780 = 1,480."],["4.4.G",3,"Which compatible numbers help estimate 352 ÷ 5?",["350 ÷ 5","300 ÷ 5","400 ÷ 5","352 ÷ 7"],0,"350 is close to 352 and divides evenly by 5: 350 ÷ 5 = 70."],["4.4.G",3,"Estimate 76 × 54 by rounding each number to the nearest ten. What is the estimate?",["4,204","4,800","4,000","3,500"],2,"76 rounds to 80 and 54 rounds to 50. 80 × 50 = 4,000."],["4.4.G",3,"Which compatible numbers help estimate 126 ÷ 4?",["160 ÷ 4","80 ÷ 4","126 ÷ 6","120 ÷ 4"],3,"120 is close to 126 and divides evenly by 4: 120 ÷ 4 = 30."],["4.4.G",3,"Estimate 88 × 88 by rounding each number to the nearest ten. What is the estimate?",["180","8,100","9,000","7,200"],1,"88 rounds to 90 and 88 rounds to 90. 90 × 90 = 8,100."],["4.4.G",2,"Estimate 521 + 226 by rounding each number to the nearest ten. What is the estimate?",["750","760","847","520"],0,"521 rounds to 520 and 226 rounds to 230. 520 + 230 = 750."],["4.4.H",4,"Zoe has 117 students. Each van holds 4. How many vans are needed to hold all of them?",["31","1","113","30"],3,"117 ÷ 4 = 29 R 1. The extra 1 need one more van, so 30."],["4.4.H",4,"Hana has 184 beads. Each bracelet holds 6. How many bracelets are needed to hold all of them?",["178","32","31","4"],2,"184 ÷ 6 = 30 R 4. The extra 4 need one more bracelet, so 31."],["4.4.H",4,"Gus buys 5 packs of 23 stickers. Gus shares the stickers equally among 6 friends. How many stickers does each friend get, with none broken up?",["1","690","19","18"],2,"5 × 23 = 115, and 115 ÷ 6 = 19 R 1. Each friend gets 19."],["4.4.H",3,"A remainder of 3 when dividing by 8 means:",["3 items are left over after making equal groups of 8","the answer is 3 more than 8","3 groups of 8 were made","the groups are not equal"],0,"A remainder is what is left after making as many equal groups as possible."],["4.4.H",4,"Gus buys 9 packs of 39 stickers. Gus shares the stickers equally among 4 friends. How many stickers does each friend get, with none broken up?",["86","87","88","1,404"],1,"9 × 39 = 351, and 351 ÷ 4 = 87 R 3. Each friend gets 87."],["4.4.H",3,"Pia has 96 cookies. Each box holds 5. How many boxes can be filled completely?",["18","19","91","20"],1,"96 ÷ 5 = 19 R 1. Only 19 are full."],["4.4.H",4,"Ava has 166 students. Each van holds 6. How many vans are needed to hold all of them?",["28","160","29","27"],0,"166 ÷ 6 = 27 R 4. The extra 4 need one more van, so 28."],["4.5.A",4,"Ava buys 3 notebooks for $9 each and one pen for $2. Which equation can be used to find n, the total cost in dollars?",["n = 3 × 9 + 2","n = 3 × 9 − 2","n = (3 + 2) × 9","n = 3 + 9 + 2"],0,"The notebooks cost 3 × 9, and then add the $2 pen."],["4.5.A",4,"Max buys 5 notebooks for $8 each and one pen for $6. Which equation can be used to find t, the total cost in dollars?",["t = 5 × 8 + 6","t = 5 × (8 + 6)","t = 5 × 8 − 6","t = 5 + 8 + 6"],0,"The notebooks cost 5 × 8, and then add the $6 pen."],["4.5.A",4,"A store has 143 shirts. It sells 4 boxes with 9 shirts in each box. Which equation can be used to find m, the number of shirts left?",["m = 143 × 4 − 9","m = 143 − 4 × 9","m = (143 − 4) × 9","m = 143 − 4 − 9"],1,"The 4 boxes hold 4 × 9 shirts, and that amount is taken away from 143."],["4.5.A",4,"A store has 101 shirts. It sells 5 boxes with 11 shirts in each box. Which equation can be used to find m, the number of shirts left?",["m = 101 × 5 − 11","m = (101 − 5) × 11","m = 101 − 5 − 11","m = 101 − 5 × 11"],3,"The 5 boxes hold 5 × 11 shirts, and that amount is taken away from 101."],["4.5.A",4,"Eli has 68 stickers and buys 3 packs with 7 stickers in each pack. Which equation can be used to find m, the total number of stickers Eli has now?",["m = 68 + 3 + 7","m = 68 + 3 − 7","m = 68 × 3 + 7","m = 68 + 3 × 7"],3,"The 3 packs hold 3 × 7 stickers, and then add the 68 stickers Eli already has."],["4.5.A",4,"Eli buys 6 notebooks for $7 each and one pen for $4. Which equation can be used to find n, the total cost in dollars?",["n = (6 + 4) × 7","n = 6 × (7 + 4)","n = 6 × 7 + 4","n = 6 × 7 − 4"],2,"The notebooks cost 6 × 7, and then add the $4 pen."],["4.5.B",3,"An input-output table has these (input, output) pairs: (1, 6), (2, 9), (8, 27). Which rule matches the table?",["multiply by 9","multiply by 3, then add 3","multiply by 3, then add 1","add 3"],1,"Test the rule on each pair: it works for (1, 6), (2, 9), (8, 27)."],["4.5.B",2,"An input-output table uses the rule “multiply by 6.” What is the output when the input is 9?",["15","54","53","55"],1,"Apply the rule to 9: 54."],["4.5.B",2,"An input-output table uses the rule “multiply by 2.” What is the output when the input is 4?",["6","7","8","2"],2,"Apply the rule to 4: 8."],["4.5.B",3,"An input-output table has these (input, output) pairs: (3, 6), (7, 14), (8, 16). Which rule matches the table?",["multiply by 2","add 3","multiply by 5, then add 4","add 9"],0,"Test the rule on each pair: it works for (3, 6), (7, 14), (8, 16)."],["4.5.B",3,"An input-output table has these (input, output) pairs: (1, 6), (2, 10), (7, 30). Which rule matches the table?",["multiply by 2, then add 1","multiply by 5, then add 2","multiply by 2, then add 4","multiply by 4, then add 2"],3,"Test the rule on each pair: it works for (1, 6), (2, 10), (7, 30)."],["4.5.C",2,"The perimeter of a square is found with the formula P = 4s. What is the perimeter of a square with side length 20 cm?",["24 cm","400 cm","40 cm","80 cm"],3,"4 × 20 = 80."],["4.5.C",2,"The area of a rectangle is found with the formula A = l × w. What is the area of a rectangle with length 12 cm and width 5 cm?",["34 square cm","17 square cm","60 square cm","72 square cm"],2,"12 × 5 = 60 square cm."],["4.5.C",2,"Which formula can be used to find the perimeter of a square with side length s?",["P = s + 4","P = s × s","P = 2s","P = 4s"],3,"A square has 4 equal sides."],["4.5.C",2,"Which formula can be used to find the perimeter of a rectangle with length l and width w?",["P = l × w","P = 2l + 2w","P = 4l","P = l + w"],1,"A rectangle has 2 lengths and 2 widths: 2l + 2w."],["4.5.C",2,"Which formula can be used to find the area of a rectangle with length l and width w?",["A = l + w","A = 2l + 2w","A = l × w","A = 4s"],2,"Area counts the unit squares: length × width."],["4.5.C",3,"Which two measurements have the same units?",["perimeter in feet and a side length in feet","area in square feet and a side in feet","area in feet and perimeter in square feet","area in square feet and perimeter in feet"],0,"Perimeter is a length, so it is measured in feet, like a side. Area uses square units."],["4.5.D",3,"A rectangle has an area of 77 square meters and a length of 11 meters. What is its width?",["88 meters","6 meters","7 meters","9 meters"],2,"Width = area ÷ length = 77 ÷ 11 = 7."],["4.5.D",3,"A rectangle has an area of 24 square meters and a length of 4 meters. What is its width?",["8 meters","20 meters","28 meters","6 meters"],3,"Width = area ÷ length = 24 ÷ 4 = 6."],["4.5.D",3,"Raj covers a rectangular floor that is 25 feet long and 13 feet wide with tiles that are 1 square foot each. How many tiles are needed?",["312 tiles","325 tiles","350 tiles","76 tiles"],1,"Area = 25 × 13 = 325."],["4.5.D",3,"A rectangle has a perimeter of 20 feet and a length of 6 feet. What is its width?",["10 feet","4 feet","8 feet","14 feet"],1,"Half the perimeter is 10. 10 − 6 = 4."],["4.5.D",3,"A rectangle has a perimeter of 18 feet and a length of 6 feet. What is its width?",["3 feet","5 feet","9 feet","6 feet"],0,"Half the perimeter is 9. 9 − 6 = 3."],["4.5.D",3,"Jo puts a fence around a rectangular garden that is 16 feet long and 14 feet wide. How many feet of fence does Jo need?",["60 feet","64 feet","224 feet","30 feet"],0,"Perimeter = 2 × 16 + 2 × 14 = 60."],["4.6.A",2,"Which term names a straight path that goes on forever in both directions?",["line segment","line","ray","point"],1,"A line extends forever in both directions."],["4.6.A",2,"Two lines that cross to make a right angle are:",["line segments","perpendicular","parallel","rays"],1,"Perpendicular lines meet at 90°."],["4.6.A",2,"Which term names part of a line with two endpoints?",["line","angle","line segment","ray"],2,"A line segment has 2 endpoints."],["4.6.A",3,"The two rails of a straight train track are an example of:",["perpendicular lines","a point","a ray","parallel lines"],3,"The rails never meet and stay the same distance apart."],["4.6.A",3,"The corner of a sheet of paper is an example of:",["a right angle","parallel lines","a point","a ray"],0,"The corner of a sheet of paper makes a 90° angle."],["4.6.A",2,"What is formed when two rays share the same endpoint?",["a point","a line segment","an angle","a pair of parallel lines"],2,"An angle is made by two rays with a common endpoint (the vertex)."],["4.6.A",2,"Two lines that never meet and stay the same distance apart are:",["parallel","intersecting at a right angle","perpendicular","rays"],0,"Parallel lines never cross."],["4.6.A",2,"Which term names part of a line that has one endpoint and goes on forever in one direction?",["line","line segment","point","ray"],3,"A ray has 1 endpoint."],["4.6.B",3,"How many lines of symmetry does a parallelogram with no right angles and unequal sides have?",["4","1","3","0"],3,"A parallelogram with no right angles and unequal sides has 0 lines of symmetry."],["4.6.B",3,"How many lines of symmetry does an equilateral triangle have?",["0","3","4","2"],1,"An equilateral triangle has 3 lines of symmetry."],["4.6.B",2,"How many lines of symmetry does a rectangle that is not a square have?",["1","5","2","3"],2,"A rectangle that is not a square has 2 lines of symmetry."],["4.6.B",2,"How many lines of symmetry does the capital letter T (block letters) have?",["1","3","0","4"],0,"The capital letter T (block letters) has 1 line of symmetry."],["4.6.C",3,"A triangle has angles that measure 30°, 60°, and 90°. What kind of triangle is it?",["right triangle","acute triangle","obtuse triangle"],0,"It has one right (90°) angle."],["4.6.C",3,"A triangle has angles that measure 90°, 70°, and 20°. What kind of triangle is it?",["right triangle","acute triangle","obtuse triangle"],0,"It has one right (90°) angle."],["4.6.C",3,"A triangle has angles that measure 25°, 65°, and 90°. What kind of triangle is it?",["obtuse triangle","acute triangle","right triangle"],2,"It has one right (90°) angle."],["4.6.C",3,"A triangle has angles that measure 45°, 15°, and 120°. What kind of triangle is it?",["right triangle","obtuse triangle","acute triangle"],1,"It has one angle greater than 90°."],["4.6.D",3,"Which quadrilateral always has 4 right angles?",["trapezoid","rectangle","rhombus","parallelogram"],1,"A rectangle has 4 right angles. A rhombus, trapezoid, or parallelogram does not always have any."],["4.6.D",4,"A shape has 4 equal sides and 2 pairs of parallel sides, but no right angles. Which shape is it?",["rectangle","rhombus","square","trapezoid"],1,"A rhombus has 4 equal sides but no right angles."],["4.6.D",3,"Which figure has no parallel sides?",["rectangle","square","triangle","parallelogram"],2,"A triangle's 3 sides all meet each other, so none are parallel."],["4.6.D",3,"A triangle has one right angle. Which pair of its sides are perpendicular?",["the two sides that form the right angle","the two longest sides","any two sides","none of its sides"],0,"Perpendicular sides meet at a right angle."],["4.7.A",3,"An angle measures 180°. What fraction of a circle does it cut out?",["1/3","1/2","1/6","1/4"],1,"180° out of 360° is 1/2."],["4.7.A",3,"An angle measures 45°. What fraction of a circle does it cut out?",["1/2","1/3","1/8","1/6"],2,"45° out of 360° is 1/8."],["4.7.A",3,"An angle measures 60°. What fraction of a circle does it cut out?",["1/6","1/4","1/3","1/2"],0,"60° out of 360° is 1/6."],["4.7.A",3,"An angle's rays cut out 1/2 of a circle whose center is at the angle's vertex. What is the measure of the angle?",["30°","120°","90°","180°"],3,"A full circle is 360°. 1/2 of 360° is 180°."],["4.7.A",3,"An angle's rays cut out 1/3 of a circle whose center is at the angle's vertex. What is the measure of the angle?",["180°","90°","120°","135°"],2,"A full circle is 360°. 1/3 of 360° is 120°."],["4.7.B",2,"An angle cuts out 135/360 of a circle whose center is at the vertex of the angle. What is the measure of the angle?",["67.5°","145°","270°","135°"],3,"One degree is 1/360 of a circle, so 135/360 of a circle is 135°."],["4.7.B",2,"An angle cuts out 10/360 of a circle whose center is at the vertex of the angle. What is the measure of the angle?",["350°","5°","10°","20°"],2,"One degree is 1/360 of a circle, so 10/360 of a circle is 10°."],["4.7.B",2,"An angle cuts out 75/360 of a circle whose center is at the vertex of the angle. What is the measure of the angle?",["75°","285°","37.5°","85°"],0,"One degree is 1/360 of a circle, so 75/360 of a circle is 75°."],["4.7.B",2,"An angle cuts out 40/360 of a circle whose center is at the vertex of the angle. What is the measure of the angle?",["80°","40°","50°","20°"],1,"One degree is 1/360 of a circle, so 40/360 of a circle is 40°."],["4.7.C",3,"A protractor shows an angle's ray at the 35° mark on the scale that starts at 0° on the ray's side. Which kind of angle is it?",["right","straight","acute","obtuse"],2,"35° is less than 90°, so it is acute."],["4.7.C",3,"One ray of an angle lies on the 0° mark of a protractor scale. The other ray crosses that same scale at 75°. What is the measure of the angle?",["105°","65°","75°","150°"],2,"Read the same scale that starts at 0°: the angle is 75°."],["4.7.C",2,"An angle measures 120°. Which kind of angle is it?",["straight","acute","right","obtuse"],3,"Between 90° and 180° is obtuse."],["4.7.C",3,"One ray of an angle lies on the 0° mark of a protractor scale. The other ray crosses that same scale at 20°. What is the measure of the angle?",["10°","30°","160°","20°"],3,"Read the same scale that starts at 0°: the angle is 20°."],["4.7.C",2,"An angle measures 90°. Which kind of angle is it?",["obtuse","right","straight","acute"],1,"90° is a right angle."],["4.7.C",2,"An angle measures 10°. Which kind of angle is it?",["acute","obtuse","right","straight"],0,"Less than 90° is acute."],["4.7.D",3,"When you use a protractor to draw a 60° angle, where do you place the center point of the protractor?",["anywhere on the paper","on the end of the ray","on the vertex of the angle","on the 60° mark"],2,"The center point of the protractor goes on the vertex."],["4.7.D",3,"Which angle should be drawn to make a right angle?",["90°","120°","180°","45°"],0,"A right angle measures 90°."],["4.7.D",3,"A 130° angle will look:",["like a straight line","wider than a right angle","exactly like a right angle","narrower than a right angle"],1,"130° is greater than 90°, so it is obtuse."],["4.7.D",3,"To draw an angle with a protractor, you line up one ray with the:",["180° mark only","edge of the paper","60° mark","0° mark on the baseline"],3,"One ray lies on the 0° line, and then you mark the needed degree."],["4.7.E",4,"Angle ABD measures 40° and is made of angle ABC and angle CBD, which do not overlap. Angle ABC measures 20°. What is the measure of angle CBD?",["30°","60°","10°","20°"],3,"40° − 20° = 20°."],["4.7.E",3,"Angle ABC measures 85° and angle CBD measures 20°. They share ray BC and do not overlap. What is the measure of angle ABD?",["115°","105°","95°","65°"],1,"85° + 20° = 105°."],["4.7.E",3,"Angle ABC measures 75° and angle CBD measures 55°. They share ray BC and do not overlap. What is the measure of angle ABD?",["130°","120°","20°","50°"],0,"75° + 55° = 130°."],["4.7.E",4,"Angle ABD measures 95° and is made of angle ABC and angle CBD, which do not overlap. Angle ABC measures 85°. What is the measure of angle CBD?",["10°","180°","85°","20°"],0,"95° − 85° = 10°."],["4.7.E",3,"Angle ABC measures 85° and angle CBD measures 30°. They share ray BC and do not overlap. What is the measure of angle ABD?",["55°","105°","115°","65°"],2,"85° + 30° = 115°."],["4.8.A",2,"Which is the largest unit of length?",["mile","foot","yard"],0,"In order from smallest to largest: inch, foot, yard, mile."],["4.8.A",2,"Which is the largest unit of time?",["minute","day","hour","second"],1,"In order from smallest to largest: second, minute, hour, day."],["4.8.A",2,"Which is the largest unit of weight?",["pound","ton","ounce"],1,"In order from smallest to largest: ounce, pound, ton."],["4.8.A",2,"Which is the smallest unit of capacity?",["pint","quart","cup"],2,"In order from smallest to largest: cup, pint, quart, gallon."],["4.8.A",2,"Which is the smallest unit of length?",["mile","inch","foot"],1,"In order from smallest to largest: inch, foot, yard, mile."],["4.8.B",3,"4,000 meters = ___ kilometers",["40","1,000","4","5"],2,"There are 1000 meters in 1 kilometer: 4,000 ÷ 1000 = 4."],["4.8.B",3,"3 kilometers = ___ meters",["3,000","300","30,000","1,003"],0,"There are 1000 meters in 1 kilometer: 3 × 1000 = 3,000."],["4.8.B",2,"6 pints = ___ cups",["8","120","2","12"],3,"There are 2 cups in 1 pint: 6 × 2 = 12."],["4.8.B",3,"540 minutes = ___ hours",["32,400","9","60","8"],1,"There are 60 minutes in 1 hour: 540 ÷ 60 = 9."],["4.8.B",3,"480 seconds = ___ minutes",["60","9","28,800","8"],3,"There are 60 seconds in 1 minute: 480 ÷ 60 = 8."],["4.8.B",3,"9 minutes = ___ seconds",["69","54","540","5,400"],2,"There are 60 seconds in 1 minute: 9 × 60 = 540."],["4.8.C",4,"A movie starts at 2:00 and ends at 4:10. How many minutes long is the movie?",["110 minutes","170 minutes","130 minutes","120 minutes"],2,"From 2:00 to 4:10 is 130 minutes."],["4.8.C",4,"A movie starts at 6:30 and ends at 8:15. How many minutes long is the movie?",["145 minutes","95 minutes","115 minutes","105 minutes"],3,"From 6:30 to 8:15 is 105 minutes."],["4.8.C",4,"A pitcher holds 2 liters of juice. Sam pours out 750 milliliters. How many milliliters of juice are left?",["1,350 mL","750 mL","2,750 mL","1,250 mL"],3,"2 L = 2,000 mL. 2,000 − 750 = 1,250."],["4.8.C",4,"A pitcher holds 3 liters of juice. Ben pours out 450 milliliters. How many milliliters of juice are left?",["2,050 mL","3,450 mL","2,550 mL","2,650 mL"],2,"3 L = 3,000 mL. 3,000 − 450 = 2,550."],["4.8.C",3,"Raj's soccer practice starts at 4:30 and lasts 130 minutes. What time does practice end?",["5:40","6:40","7:40","6:50"],1,"4:30 plus 130 minutes (2 hours 10 minutes) is 6:40."],["4.8.C",4,"Sam buys 4 notebooks that cost $1.50 each and pays with a $10 bill. How much change should Sam get?",["$4.00","$8.50","$3.50","$6.00"],0,"4 × $1.50 = $6.00. $10.00 − $6.00 = $4.00."],["4.8.C",4,"Cara buys 4 notebooks that cost $2.75 each and pays with a $20 bill. How much change should Cara get?",["$11.00","$9.00","$8.50","$17.25"],1,"4 × $2.75 = $11.00. $20.00 − $11.00 = $9.00."],["4.8.C",3,"Ava's soccer practice starts at 8:40 and lasts 75 minutes. What time does practice end?",["9:55","9:45","10:55","10:05"],0,"8:40 plus 75 minutes (1 hour 15 minutes) is 9:55."],["4.8.C",4,"A bag of rice has a mass of 3 kilograms. Ben uses 450 grams. How many grams of rice are left?",["2,450 g","2,550 g","2,650 g","3,450 g"],1,"3 kg = 3,000 g. 3,000 − 450 = 2,550."],["4.8.C",4,"A bag of rice has a mass of 2 kilograms. Cara uses 1,200 grams. How many grams of rice are left?",["800 g","900 g","700 g","1,300 g"],0,"2 kg = 2,000 g. 2,000 − 1,200 = 800."],["4.9.A",3,"Which stem-and-leaf row shows the data values 71, 72, 73?",["7 | 71 72 73","1 | 7 2 3","7 | 3 2 1 0","7 | 1 2 3"],3,"The stem 7 stands for the tens digit and the leaves are the ones digits."],["4.9.A",2,"In a stem-and-leaf plot, one row is  5 | 2 5 6.  Which data values does this row show?",["2, 5, 6","52, 55, 56","25, 55, 65","7, 10, 11"],1,"The stem 5 is the tens digit and each leaf is a ones digit: 52, 55, 56."],["4.9.A",2,"In a stem-and-leaf plot, one row is  6 | 0 1 2 5 8.  Which data values does this row show?",["60, 61, 62, 65, 68","6, 7, 8, 11, 14","6, 16, 26, 56, 86","0, 1, 2, 5, 8"],0,"The stem 6 is the tens digit and each leaf is a ones digit: 60, 61, 62, 65, 68."],["4.9.A",2,"These scores were collected: 15, 15, 18, 10, 15, 10, 14, 14, 14, 18, 14, 15. If the data are put in a frequency table, what is the frequency of 18?",["3","4","1","2"],3,"Count how many times 18 appears: 2."],["4.9.A",2,"These scores were collected: 15, 18, 15, 18, 14, 14, 12, 18, 12, 10, 14, 12. If the data are put in a frequency table, what is the frequency of 18?",["12","2","3","5"],2,"Count how many times 18 appears: 3."],["4.9.A",2,"A dot plot has one dot for each student. If there are 3 dots above the number 5, what does this show?",["5 students had a value of 3","5 is the total number of students","3 students had values that add to 5","3 students had a value of 5"],3,"Each dot is one data value, and the dots above 5 show how many times 5 occurs."],["4.9.A",3,"Which stem-and-leaf row shows the data values 80, 85, 86, 89?",["8 | 9 6 5 0 1","8 | 80 85 86 89","8 | 0 5 6 9","0 | 8 5 6 9"],2,"The stem 8 stands for the tens digit and the leaves are the ones digits."],["4.9.B",3,"A frequency table shows: red 15, blue 17, green 19, yellow 15. How many are in green and yellow together?",["4","34","66","33"],1,"19 + 15 = 34."],["4.9.B",3,"A frequency table shows: apples 9, pears 17, grapes 16, plums 10. How many are in grapes and apples together?",["25","52","7","26"],0,"16 + 9 = 25."],["4.9.B",4,"A dot plot shows the lengths of pencils in inches. Each dot is one pencil: 1 dot at 1/4, 2 dots at 1/2, 1 dot at 3/4, 2 dots at 1. How many pencils are longer than 3/4 inch?",["1","6","3","2"],3,"Add the dots to the right of 3/4: 2."],["4.9.B",4,"A dot plot shows the lengths of pencils in inches. Each dot is one pencil: 5 dots at 1/4, 4 dots at 1/2, 3 dots at 3/4, 1 dot at 1. How many pencils are longer than 3/4 inch?",["4","6","1","2"],2,"Add the dots to the right of 3/4: 1."],["4.9.B",4,"A stem-and-leaf plot shows the number of books students read:  1 | 1 3 5 9  2 | 5 9  3 | 0 6  4 | 2 6 7.  How many students read more than 25 books?",["8","6","5","11"],1,"Count the values greater than 25: 6."],["4.9.B",3,"A frequency table shows: red 9, blue 8, green 17, yellow 16. How many are in blue and green together?",["24","9","25","50"],2,"8 + 17 = 25."],["4.9.B",3,"A frequency table shows 6 students chose soccer and 9 students chose swimming. How many more students chose swimming?",["3","54","15","6"],0,"9 − 6 = 3."],["4.9.B",4,"A stem-and-leaf plot shows the number of books students read:  1 | 3 4 6  2 | 3 5 7 9  3 | 0 7  4 | 0 7.  How many students read more than 25 books?",["6","11","5","7"],0,"Count the values greater than 25: 6."]];
+
+const SUBJECTS = ['Mathematics','Science','Social Studies','English Language Arts and Reading','Health Education','Physical Education','Technology Applications','Fine Arts'];
+const GRADES = [[0,'Kindergarten'],[1,'Grade 1'],[2,'Grade 2'],[3,'Grade 3'],[4,'Grade 4'],[5,'Grade 5'],[6,'Grade 6'],[7,'Grade 7'],[8,'Grade 8']];
+
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+// ===================== SOUND ENGINE =====================
+let soundEnabled = true, audioCtx = null;
+function getAudioCtx(){
+  if(!audioCtx){const AC=window.AudioContext||window.webkitAudioContext;if(AC)audioCtx=new AC();}
+  if(audioCtx&&audioCtx.state==='suspended')audioCtx.resume();
+  return audioCtx;
+}
+function tone(ctx,{type='sine',f=440,f2=null,t=0,d=.15,v=.1,ramp='exp'}){
+  const o=ctx.createOscillator(),g=ctx.createGain(),n=ctx.currentTime+t;
+  o.type=type;o.frequency.setValueAtTime(f,n);
+  if(f2){ramp==='exp'?o.frequency.exponentialRampToValueAtTime(f2,n+d):o.frequency.linearRampToValueAtTime(f2,n+d);}
+  g.gain.setValueAtTime(0.0001,n);g.gain.exponentialRampToValueAtTime(v,n+0.01);g.gain.exponentialRampToValueAtTime(0.001,n+d);
+  o.connect(g);g.connect(ctx.destination);o.start(n);o.stop(n+d+.02);
+}
+function noise(ctx,{t=0,d=.2,v=.08,hp=2000}){
+  const n=ctx.currentTime+t,len=Math.floor(ctx.sampleRate*d),buf=ctx.createBuffer(1,len,ctx.sampleRate),data=buf.getChannelData(0);
+  for(let i=0;i<len;i++)data[i]=(Math.random()*2-1)*(1-i/len);
+  const s=ctx.createBufferSource(),f=ctx.createBiquadFilter(),g=ctx.createGain();
+  f.type='highpass';f.frequency.value=hp;g.gain.value=v;s.buffer=buf;s.connect(f);f.connect(g);g.connect(ctx.destination);s.start(n);
+}
+let booting=true;
+function playSound(type,extra=0){
+  if(!soundEnabled||booting)return;
+  try{
+    const ctx=getAudioCtx();if(!ctx)return;
+    switch(type){
+      case 'click': tone(ctx,{f:620,f2:340,d:.06,v:.07});break;
+      case 'select': tone(ctx,{f:500+extra*120,f2:900+extra*160,d:.1,v:.08,type:'triangle'});break;
+      case 'pop': tone(ctx,{f:420,f2:880,d:.14,v:.12});break;
+      case 'whoosh': noise(ctx,{d:.35,v:.06,hp:900});tone(ctx,{f:200,f2:900,d:.3,v:.05,type:'sine'});break;
+      case 'buzz': tone(ctx,{type:'sawtooth',f:190,f2:120,d:.35,v:.09,ramp:'lin'});tone(ctx,{type:'square',f:95,f2:70,d:.35,v:.04,ramp:'lin'});break;
+      case 'tick': tone(ctx,{type:'square',f:1200,d:.04,v:.05});break;
+      case 'coin': tone(ctx,{type:'square',f:988,d:.08,v:.06});tone(ctx,{type:'square',f:1319,t:.08,d:.25,v:.06});break;
+      case 'success': [523.25,659.25,783.99,1046.5].forEach((f,i)=>tone(ctx,{type:'triangle',f,t:i*.08,d:.28,v:.12}));noise(ctx,{t:.3,d:.4,v:.03,hp:5000});break;
+      case 'streak': [0,4,7,12,16].forEach((s,i)=>tone(ctx,{type:'triangle',f:440*Math.pow(2,(s+extra)/12),t:i*.06,d:.2,v:.09}));break;
+      case 'levelup': [392,523.25,659.25,783.99,1046.5,1318.5].forEach((f,i)=>{tone(ctx,{type:'square',f,t:i*.1,d:.22,v:.05});tone(ctx,{type:'triangle',f:f/2,t:i*.1,d:.3,v:.08});});tone(ctx,{type:'triangle',f:1568,t:.65,d:.8,v:.1});noise(ctx,{t:.6,d:.8,v:.04,hp:6000});break;
+      case 'badge': [783.99,987.77,1174.66,1567.98].forEach((f,i)=>tone(ctx,{type:'sine',f,t:i*.07,d:.35,v:.09}));break;
+      case 'drum': tone(ctx,{f:160,f2:50,d:.25,v:.25});noise(ctx,{d:.08,v:.05,hp:3000});break;
+    }
+  }catch(e){}
+}
+function toggleSound(){
+  soundEnabled=!soundEnabled;
+  document.querySelectorAll('.soundIcon').forEach(el=>el.textContent=soundEnabled?'🔊':'🔇');
+  showToast(soundEnabled?'Sound effects ON':'Sound effects OFF','info');
+}
+
+// ===================== FX: CONFETTI + FLOATING TEXT =====================
+const fx={c:null,ctx:null,parts:[],running:false};
+function fxInit(){fx.c=document.getElementById('fxCanvas');fx.ctx=fx.c.getContext('2d');fxResize();window.addEventListener('resize',fxResize);}
+function fxResize(){const d=window.devicePixelRatio||1;fx.c.width=innerWidth*d;fx.c.height=innerHeight*d;fx.c.style.width=innerWidth+'px';fx.c.style.height=innerHeight+'px';fx.ctx.setTransform(d,0,0,d,0,0);}
+const CONFETTI_COLORS=['#6366f1','#ec4899','#f59e0b','#10b981','#06b6d4','#a855f7','#f43f5e','#facc15'];
+function confetti(x=innerWidth/2,y=innerHeight/2,count=120,power=1){
+  for(let i=0;i<count;i++){
+    const a=Math.random()*Math.PI*2,s=(4+Math.random()*9)*power;
+    fx.parts.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s-6*power,w:6+Math.random()*7,h:4+Math.random()*5,r:Math.random()*6,vr:(Math.random()-.5)*.4,
+      color:CONFETTI_COLORS[i%CONFETTI_COLORS.length],life:0,max:90+Math.random()*60,shape:Math.random()<.25?'star':(Math.random()<.5?'circle':'rect')});
+  }
+  if(!fx.running){fx.running=true;requestAnimationFrame(fxLoop);}
+}
+function confettiRain(n=160){for(let i=0;i<n;i++){fx.parts.push({x:Math.random()*innerWidth,y:-20-Math.random()*innerHeight*.5,vx:(Math.random()-.5)*2,vy:2+Math.random()*3,w:7,h:5,r:Math.random()*6,vr:(Math.random()-.5)*.3,color:CONFETTI_COLORS[i%8],life:0,max:220,shape:Math.random()<.3?'star':'rect'});}if(!fx.running){fx.running=true;requestAnimationFrame(fxLoop);}}
+function drawStar(ctx,r){ctx.beginPath();for(let i=0;i<10;i++){const rad=i%2?r*.45:r,a=i*Math.PI/5;ctx.lineTo(Math.cos(a)*rad,Math.sin(a)*rad);}ctx.closePath();ctx.fill();}
+function fxLoop(){
+  const ctx=fx.ctx;ctx.clearRect(0,0,innerWidth,innerHeight);
+  fx.parts=fx.parts.filter(p=>p.life<p.max&&p.y<innerHeight+40);
+  for(const p of fx.parts){
+    p.life++;p.vy+=.25;p.vx*=.985;p.vy*=.985;p.x+=p.vx;p.y+=p.vy;p.r+=p.vr;
+    ctx.save();ctx.globalAlpha=Math.min(1,(p.max-p.life)/30);ctx.translate(p.x,p.y);ctx.rotate(p.r);ctx.fillStyle=p.color;
+    if(p.shape==='circle'){ctx.beginPath();ctx.arc(0,0,p.w/2,0,Math.PI*2);ctx.fill();}
+    else if(p.shape==='star')drawStar(ctx,p.w*.8);
+    else ctx.fillRect(-p.w/2,-p.h/2,p.w,p.h*Math.abs(Math.cos(p.r*2))+1);
+    ctx.restore();
+  }
+  if(fx.parts.length)requestAnimationFrame(fxLoop);else{fx.running=false;ctx.clearRect(0,0,innerWidth,innerHeight);}
+}
+function floatText(text,x=innerWidth/2,y=innerHeight/2,color){
+  const el=document.createElement('div');el.className='float-xp';el.textContent=text;el.style.left=x+'px';el.style.top=y+'px';
+  if(color)el.style.color=color;document.body.appendChild(el);setTimeout(()=>el.remove(),1700);
+}
+
+// ===================== DEFAULT DATA =====================
+const RAW_MARKER_CODES=['7528','216','7538','2288','174','2213','106','196','96','GG9','WG0.5','405','155','5','59','47','76','0','82','230','2467','431','GG1','18','139','33','58','7493','638','185','132','198','479','140','WG8','17','489','32','31','175','99','3583','85','133','GG3','7546','92','16','412','37','164','54','72','70','298','138','95','535','64','181','56','57','61','62','143','83','134','CG0.5','430','267','14','141','52','2582','87','69','81','921','188','WG3','WG5','15','36','917','53','2665','178','24','146','263','100','WG4','956','12','154','27','327','2233','35','2065','73','66','97','CG1','126','10','142','51','172','68','147','205','7595','98','BG3','GG7','673','183','48','173','659','107','171','410','CG2','104','7545','13','25','42','350','34','67','77','121','545','CG5','2215','232','7502','166','46','9544','144','75','125','1775','94','WG9','BG7','CG6','8','26','50','122','179','9421','333','131','286','G7','7','28','41','45','358','319','88','137','93','BG5','WG2','CG8','187','7593','7507','CG4','43','323','190','135','91','BG9','778','7510','44','353','55','2925','136','102','WG6','371','3','23','2283','462','124','2727','182','84','9','101','CG9','5305','2','22','163','49','123','3935','63','7743','145','103','BG1','WG1','1','21','218','38','167','74','89','86','109','CG3','169'];
+function approxMarkerHex(code){
+  const c=String(code).toUpperCase();
+  if(c==='0')return '#f8fafc';
+  if(c.startsWith('WG'))return ['#f3f4f6','#e5e7eb','#d6d3d1','#a8a29e','#78716c','#57534e','#44403c'][parseInt(c.replace(/\D/g,''))%7]||'#a8a29e';
+  if(c.startsWith('CG'))return ['#f1f5f9','#e2e8f0','#cbd5e1','#94a3b8','#64748b','#475569','#334155'][parseInt(c.replace(/\D/g,''))%7]||'#94a3b8';
+  if(c.startsWith('GG'))return ['#e2e8e4','#cbd5cf','#9ca3af','#6b7280','#4b5563'][parseInt(c.replace(/\D/g,''))%5]||'#6b7280';
+  if(c.startsWith('BG'))return ['#dbeafe','#93c5fd','#64748b','#475569','#334155'][parseInt(c.replace(/\D/g,''))%5]||'#64748b';
+  const n=parseInt(c.replace(/\D/g,''))||1;
+  if(n<=10)return ['#991b1b','#b91c1c','#dc2626','#e11d48','#be185d','#db2777','#f472b6','#fb7185','#f43f5e','#ef4444'][n-1]||'#ef4444';
+  if(n<=25)return '#fb7185';if(n<=38)return '#facc15';if(n<=59)return '#22c55e';if(n<=77)return '#3b82f6';if(n<=89)return '#a855f7';
+  if(n<=109)return '#d97706';if(n<=147)return '#fbcfe8';if(n<=179)return '#34d399';if(n<=198)return '#fda4af';if(n<=298)return '#0ea5e9';
+  if(n<=399)return '#10b981';if(n<=499)return '#a16207';if(n<=999)return '#6366f1';
+  return ['#ec4899','#8b5cf6','#06b6d4','#14b8a6','#84cc16','#f59e0b','#f97316','#ef4444','#3b82f6','#6366f1'][n%10];
+}
+function isLightHex(hex){const r=parseInt(hex.slice(1,3),16),g=parseInt(hex.slice(3,5),16),b=parseInt(hex.slice(5,7),16);return (r*299+g*587+b*114)/1000>165;}
+function createDefaultItems(){return [
+  {id:'tetris-balance',name:'Tetris Balance',type:'checkout',emoji:'🧱',maxGroup:1,image:null,active:[],waitlist:[],note:'Balance stacking game'},
+  {id:'color-by-numbers',name:'Color By Numbers Page',type:'keep',emoji:'🎨',maxGroup:1,image:null,active:[],waitlist:[],note:'Keep It! No Checkout / No Return needed.'},
+  {id:'electronic-monopoly',name:'Electronic Monopoly',type:'checkout',emoji:'🏦',maxGroup:4,image:null,active:[],waitlist:[],note:'Banking unit board game'},
+  {id:'taco-cat-xmas',name:'Taco/Cat/Goat/Cheese/Pizza X-Mas Edition',type:'checkout',emoji:'🌮',maxGroup:4,image:null,active:[],waitlist:[],note:'Fast-paced holiday card game'},
+  {id:'psmove-ping-pong',name:'PSMove: Ping-Pong',type:'game',emoji:'🏓',maxGroup:4,image:null,active:[],waitlist:[],isPingPong:true,note:'Sports Champions • 2v2 Doubles! Tag team out every 4 points!'},
+  {id:'psmove-disc-golf',name:'PSMove: Disc Golf',type:'game',emoji:'🥏',maxGroup:4,image:null,active:[],waitlist:[],note:'Sports Champions • Max group of 4'},
+  {id:'psmove-bocce-ball',name:'PSMove: Bocce Ball',type:'game',emoji:'⚪',maxGroup:4,image:null,active:[],waitlist:[],note:'Sports Champions • Max group of 4'}
+];}
+
+const STORAGE_KEY='classhub_checkout_v1';
+const BANK_CACHE_KEY='classhub_qbank_cache_v2';
+function createDefaultState(){
+  return {
+    markers:[...new Set(RAW_MARKER_CODES)].map(code=>({code,hex:approxMarkerHex(code),holder:null,timestamp:null})),
+    items:createDefaultItems(),
+    votes:{'psmove-ping-pong':[],'psmove-disc-golf':[],'psmove-bocce-ball':[]},
+    retryQueue:[],logs:[],players:{},recentQ:[],
+    settings:{grade:4,subject:'Mathematics',timer:0}
+  };
+}
+function migrate(s){
+  const d=createDefaultState();
+  for(const k of Object.keys(d))if(s[k]===undefined)s[k]=d[k];
+  s.settings=Object.assign({},d.settings,s.settings||{});
+  s.items.forEach(i=>{i.active=i.active||[];i.waitlist=i.waitlist||[];});
+  return s;
+}
+function loadState(){try{const raw=localStorage.getItem(STORAGE_KEY);if(raw)return migrate(JSON.parse(raw));}catch(e){}return createDefaultState();}
+function saveState(){try{localStorage.setItem(STORAGE_KEY,JSON.stringify(state));}catch(e){showToast('Storage full! Try removing large photos.','error');}}
+
+let state=loadState();
+let selectedMarkers=[],currentMarkerFilter='all',pendingAction=null,uploadedImageDataUrl=null,modalSelectedQty=1;
+function nowStamp(){return new Date().toLocaleString([],{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});}
+function addLog(initials,action,details){state.logs.unshift({id:Date.now()+Math.random(),time:nowStamp(),initials,action,details});if(state.logs.length>300)state.logs.pop();saveState();}
+
+// ===================== PLAYERS, XP, BADGES =====================
+const RANKS=[[0,'Rookie','🌱'],[100,'Explorer','🧭'],[250,'Scholar','📘'],[500,'Champion','🥇'],[900,'Hero','🦸'],[1400,'Legend','🐉'],[2100,'Mythic','🌌']];
+function levelFromXP(xp){return Math.floor(Math.sqrt(xp/40))+1;}
+function xpForLevel(l){return (l-1)*(l-1)*40;}
+function rankOf(xp){let r=RANKS[0];for(const x of RANKS)if(xp>=x[0])r=x;return r;}
+function getPlayer(ini){if(!state.players[ini])state.players[ini]={xp:0,correct:0,missed:0,streak:0,best:0,badges:[],checkouts:0,votes:0};return state.players[ini];}
+const BADGES=[
+  {id:'first',icon:'🎉',name:'First Win',desc:'Answer your first challenge',test:p=>p.correct>=1},
+  {id:'streak3',icon:'🔥',name:'On Fire',desc:'3 correct in a row',test:p=>p.best>=3},
+  {id:'streak5',icon:'⚡',name:'Unstoppable',desc:'5 correct in a row',test:p=>p.best>=5},
+  {id:'streak10',icon:'🌋',name:'Volcano',desc:'10 correct in a row',test:p=>p.best>=10},
+  {id:'c10',icon:'🧠',name:'Big Brain',desc:'10 correct answers',test:p=>p.correct>=10},
+  {id:'c25',icon:'🎓',name:'TEKS Master',desc:'25 correct answers',test:p=>p.correct>=25},
+  {id:'hard',icon:'💎',name:'Diamond Mind',desc:'Beat a Level 3 challenge',test:p=>p.hardWins>=1},
+  {id:'comeback',icon:'💪',name:'Comeback Kid',desc:'Win right after a miss',test:p=>p.comeback>=1},
+  {id:'voter',icon:'🗳️',name:'Voice Heard',desc:'Vote in the PSMove poll',test:p=>p.votes>=1},
+  {id:'lvl5',icon:'👑',name:'Royalty',desc:'Reach Level 5',test:p=>levelFromXP(p.xp)>=5}
+];
+function checkBadges(ini){
+  const p=getPlayer(ini),earned=[];
+  for(const b of BADGES)if(!p.badges.includes(b.id)&&b.test(p)){p.badges.push(b.id);earned.push(b);}
+  earned.forEach((b,i)=>setTimeout(()=>showBadgeToast(ini,b),900+i*900));
+  return earned;
+}
+function showBadgeToast(ini,b){
+  playSound('badge');
+  const el=document.createElement('div');
+  el.className='badge-toast bg-white rounded-2xl shadow-2xl border-2 border-amber-300 px-4 py-3 flex items-center gap-3 w-64';
+  el.innerHTML=`<div class="text-4xl">${b.icon}</div><div><div class="text-[10px] font-extrabold text-amber-600 uppercase tracking-wider">Badge Unlocked • ${esc(ini)}</div><div class="font-game text-lg font-bold leading-tight">${esc(b.name)}</div><div class="text-[11px] text-slate-500">${esc(b.desc)}</div></div>`;
+  document.getElementById('badgeStack').appendChild(el);
+  setTimeout(()=>{el.style.transition='opacity .4s';el.style.opacity='0';setTimeout(()=>el.remove(),400);},3800);
+}
+function awardXP(ini,amount){
+  const p=getPlayer(ini),before=levelFromXP(p.xp);p.xp+=amount;const after=levelFromXP(p.xp);
+  if(after>before)setTimeout(()=>showLevelUp(ini,after),1300);
+  return after>before;
+}
+function showLevelUp(ini,lvl){
+  const r=rankOf(getPlayer(ini).xp);
+  document.getElementById('levelUpText').innerHTML=`${esc(ini)} reached <b>Level ${lvl}</b> • ${r[2]} ${r[1]}`;
+  openModal('levelUpModal');playSound('levelup');confettiRain(200);
+  setTimeout(()=>closeModal('levelUpModal'),3500);
+}
+function previewPlayer(){
+  const ini=document.getElementById('modalInitialsInput').value,box=document.getElementById('playerPreview');
+  if(ini.length===2&&state.players[ini]){const p=state.players[ini],r=rankOf(p.xp);
+    box.innerHTML=`${r[2]} Welcome back, ${esc(ini)}! Level ${levelFromXP(p.xp)} ${r[1]} • ${p.xp} XP${p.streak?` • <span class="flame">🔥</span>${p.streak} streak`:''}`;box.classList.remove('hidden');}
+  else box.classList.add('hidden');
+}
+
+// ===================== QUESTION BANK =====================
+let QBANK=[],bankSource='snapshot',bankError='';
+function normTeks(code,grade){
+  if(!code)return '';
+  const m=String(code).match(/\.b\.(.+)$/);let rest=m?m[1]:code;
+  if(m)rest=grade+'.'+rest;
+  return rest.replace(/\.([A-Z])(\.|$)/,'$1$2');
+}
+function fromSnapshot(){return SNAPSHOT_G4_MATH.map((r,i)=>({id:'s'+i,teks:normTeks(r[0],4).replace(/^4\.(\d+)\.([A-Z])/,'4.$1$2'),diff:r[1],q:r[2],opts:r[3],ans:r[4],why:r[5]}));}
+async function loadQuestionBank(manual=false){
+  const {grade,subject}=state.settings;
+  const statusEl=document.getElementById('bankStatus');
+  if(statusEl)statusEl.textContent='Loading questions from the TEKS database…';
+  try{
+    const url=`${SUPABASE_URL}/rest/v1/question_bank?select=id,teks_code,difficulty,prompt,choices,answer_idx,explanation&grade_num=eq.${grade}&subject=eq.${encodeURIComponent(subject)}&qtype=eq.mc&status=in.(checked,verified)&limit=3000`;
+    const res=await fetch(url,{headers:{apikey:SUPABASE_KEY,Authorization:`Bearer ${SUPABASE_KEY}`}});
+    if(!res.ok)throw new Error('HTTP '+res.status);
+    const rows=await res.json();
+    const qs=rows.filter(r=>Array.isArray(r.choices)&&r.choices.length>=2&&r.answer_idx>=0&&r.answer_idx<r.choices.length)
+      .map(r=>({id:r.id,teks:normTeks(r.teks_code,grade),diff:r.difficulty||3,q:r.prompt,opts:r.choices.map(String),ans:r.answer_idx,why:r.explanation||''}));
+    if(!qs.length)throw new Error('No questions found for that grade/subject');
+    QBANK=qs;bankSource='live';bankError='';
+    try{localStorage.setItem(BANK_CACHE_KEY,JSON.stringify({grade,subject,at:Date.now(),qs}));}catch(e){}
+    if(manual){playSound('success');showToast(`Loaded ${qs.length} TEKS questions!`);}
+  }catch(err){
+    bankError=err.message;
+    let cache=null;try{cache=JSON.parse(localStorage.getItem(BANK_CACHE_KEY)||'null');}catch(e){}
+    if(cache&&cache.grade==grade&&cache.subject===subject&&cache.qs&&cache.qs.length){QBANK=cache.qs;bankSource='cache';}
+    else{QBANK=fromSnapshot();bankSource='snapshot';}
+    if(manual)showToast('Offline — using saved questions','warn');
+  }
+  renderBankStatus();
+}
+function renderBankStatus(){
+  const el=document.getElementById('bankStatus');if(!el)return;
+  const g=GRADES.find(x=>x[0]==state.settings.grade);
+  const label={live:'🟢 Live from TEKS database',cache:'🟡 Offline — using last download',snapshot:'🟠 Offline — built-in Grade 4 Math set'}[bankSource];
+  const sub=bankSource==='snapshot'?'Grade 4 • Mathematics':`${g?g[1]:''} • ${state.settings.subject}`;
+  el.innerHTML=`${label} • <b>${QBANK.length}</b> questions • ${esc(sub)}${bankError&&bankSource!=='live'?` <span class="text-rose-500">(${esc(bankError)})</span>`:''}`;
+  document.getElementById('headerSub').textContent=`TEKS Challenge Gate • ${sub}`;
+}
+function pickQuestion(level){
+  const target={1:2,2:3,3:4}[level]||3;
+  const recent=new Set(state.recentQ);
+  let pool=QBANK.filter(q=>!recent.has(q.id));
+  if(pool.length<5){state.recentQ=[];pool=QBANK.slice();}
+  const best=Math.min(...pool.map(q=>Math.abs(q.diff-target)));
+  let cands=pool.filter(q=>Math.abs(q.diff-target)===best);
+  if(level===3)cands=cands.concat(pool.filter(q=>q.diff>target));
+  const q=cands[Math.floor(Math.random()*cands.length)];
+  state.recentQ.push(q.id);if(state.recentQ.length>Math.min(150,Math.floor(QBANK.length*.7)))state.recentQ.shift();
+  return q;
+}
+
+// ===================== UI HELPERS =====================
+const TABS=['markers','games','vote','leaders','admin'];
+function switchTab(tabId){
+  playSound('click');
+  TABS.forEach(t=>document.getElementById(`tab-${t}`).classList.toggle('hidden',t!==tabId));
+  document.querySelectorAll('.tab-btn').forEach(btn=>{
+    const a=btn.dataset.tab===tabId;
+    btn.className=`tab-btn whitespace-nowrap px-4 py-2.5 rounded-xl text-sm font-bold flex items-center gap-2 ${a?'bg-gradient-to-r from-indigo-600 to-purple-600 text-white shadow-md shadow-indigo-200':'bg-slate-100 text-slate-700 hover:bg-slate-200'}`;
+  });
+  updateStickyBar();
+  ({markers:()=>renderMarkers(true),games:renderGames,vote:renderVotes,leaders:renderLeaders,admin:renderAdmin})[tabId]();
+}
+let toastTimer=null;
+function showToast(msg,type='success'){
+  const toast=document.getElementById('toast'),inner=document.getElementById('toastInner');
+  const colors={success:'bg-emerald-600 text-white',error:'bg-rose-600 text-white',info:'bg-slate-900 text-white',warn:'bg-amber-400 text-slate-950'};
+  inner.className=`px-5 py-3 rounded-2xl shadow-xl text-sm font-bold ${colors[type]||colors.info}`;inner.textContent=msg;
+  toast.classList.remove('opacity-0','-translate-y-2');toast.classList.add('opacity-100');
+  clearTimeout(toastTimer);toastTimer=setTimeout(()=>{toast.classList.add('opacity-0','-translate-y-2');toast.classList.remove('opacity-100');},2800);
+}
+function openModal(id){const el=document.getElementById(id);el.classList.remove('hidden');el.classList.add('flex');const p=el.querySelector('.modal-panel');if(p){p.style.animation='none';p.offsetHeight;p.style.animation='';}}
+function closeModal(id){const el=document.getElementById(id);el.classList.add('hidden');el.classList.remove('flex');if(id==='mathModal')stopTimer();}
+
+// ===================== MARKERS =====================
+function setMarkerFilter(f){
+  playSound('click');currentMarkerFilter=f;
+  document.querySelectorAll('.marker-filter-btn').forEach(b=>{b.className=`marker-filter-btn px-3 py-1.5 rounded-lg text-xs font-bold ${b.dataset.filter===f?'bg-white text-slate-900 shadow-sm':'text-slate-600'}`;});
+  renderMarkers(true);
+}
+function renderMarkers(animate=false,justSelected=null){
+  const q=(document.getElementById('markerSearch').value||'').trim().toUpperCase();
+  const total=state.markers.length,out=state.markers.filter(m=>m.holder).length;
+  document.getElementById('statTotalMarkers').textContent=total;
+  document.getElementById('statAvailMarkers').textContent=total-out;
+  document.getElementById('statOutMarkers').textContent=out;
+  const filtered=state.markers.filter(m=>{
+    if(q&&!m.code.toUpperCase().includes(q))return false;
+    if(currentMarkerFilter==='available'&&m.holder)return false;
+    if(currentMarkerFilter==='out'&&!m.holder)return false;return true;});
+  document.getElementById('markersGrid').innerHTML=filtered.map((m,i)=>{
+    const isOut=!!m.holder,isSel=selectedMarkers.includes(m.code),textCol=isLightHex(m.hex)?'text-slate-900':'text-white';
+    const style=animate?`animation-delay:${Math.min(i,40)*12}ms`:'animation:none';
+    return `<div class="marker-card ${justSelected===m.code?'sel':''} rounded-2xl p-2 border-2 flex flex-col items-center justify-between min-h-[104px] select-none ${
+      isSel?'border-indigo-600 bg-indigo-50 ring-2 ring-indigo-300 shadow-lg':isOut?'border-amber-300 bg-amber-50/80':'border-slate-200 bg-white hover:border-indigo-300 shadow-sm cursor-pointer'}"
+      style="${justSelected===m.code?'':style}" ${isOut?'':`onclick="toggleMarkerSelect('${esc(m.code)}')"`}>
+      <div class="w-full h-9 rounded-xl flex items-center justify-center font-extrabold text-xs shadow-inner ${textCol}" style="background-color:${esc(m.hex)}">${esc(m.code)}</div>
+      ${isOut?`<div class="text-center mt-1.5 w-full"><div class="text-[11px] font-extrabold text-amber-900">${esc(m.holder)}</div><div class="text-[9px] text-amber-700 leading-tight truncate">${esc(m.timestamp||'')}</div>
+        <button onclick="event.stopPropagation();returnMarker('${esc(m.code)}')" class="mt-1 w-full py-1 rounded-lg bg-amber-500 hover:bg-amber-600 text-white text-[10px] font-extrabold">Return</button></div>`
+      :`<div class="mt-2 text-[10px] font-bold ${isSel?'text-indigo-700':'text-emerald-600'}">${isSel?'✓ Selected':'Available'}</div>`}
+    </div>`;}).join('')||`<div class="col-span-full text-center py-12 text-slate-400 font-semibold">No markers match your filter.</div>`;
+  updateStickyBar();
+}
+function toggleMarkerSelect(code){
+  const idx=selectedMarkers.indexOf(code);
+  if(idx>-1){selectedMarkers.splice(idx,1);playSound('click');}
+  else{
+    if(selectedMarkers.length>=3){playSound('buzz');showToast('Max 3 markers at a time!','warn');return;}
+    selectedMarkers.push(code);playSound('select',selectedMarkers.length);
+  }
+  renderMarkers(false,idx>-1?null:code);
+}
+function clearMarkerSelection(){playSound('click');selectedMarkers=[];renderMarkers();}
+function updateStickyBar(){
+  const bar=document.getElementById('markerStickyBar');
+  const show=!document.getElementById('tab-markers').classList.contains('hidden')&&selectedMarkers.length>0;
+  document.getElementById('selectedCountText').textContent=selectedMarkers.length;
+  document.getElementById('selectedPreviewChips').innerHTML=selectedMarkers.map(c=>`<span class="px-2 py-1 rounded-lg bg-slate-800 text-xs font-extrabold whitespace-nowrap">#${esc(c)}</span>`).join('');
+  bar.classList.toggle('translate-y-32',!show);bar.classList.toggle('opacity-0',!show);bar.classList.toggle('pointer-events-none',!show);
+}
+function startMarkerCheckout(){
+  if(!selectedMarkers.length)return;
+  pendingAction={kind:'markers',codes:[...selectedMarkers]};
+  openInitialsPrompt(`Check Out ${selectedMarkers.length} Marker${selectedMarkers.length>1?'s':''}`,`Selected: ${selectedMarkers.join(', ')}. Enter your 2-letter initials.`,false);
+}
+function returnMarker(code){
+  const m=state.markers.find(x=>x.code===code);if(!m)return;
+  const old=m.holder;m.holder=null;m.timestamp=null;
+  addLog(old||'?','Marker Return',`Returned marker #${code}`);playSound('pop');showToast(`Marker #${code} returned! Thanks ${old||''} 🙌`);renderMarkers();
+}
+function openAddMarkerModal(){playSound('click');document.getElementById('addMarkerCode').value='';openModal('addMarkerModal');}
+function saveNewMarker(){
+  const code=document.getElementById('addMarkerCode').value.trim().toUpperCase(),hex=document.getElementById('addMarkerColor').value;
+  if(!code)return showToast('Enter a marker code!','warn');
+  if(state.markers.some(m=>m.code.toUpperCase()===code))return showToast('Marker already exists!','warn');
+  state.markers.unshift({code,hex,holder:null,timestamp:null});addLog('TC','Added Marker',`Added marker #${code}`);
+  closeModal('addMarkerModal');playSound('success');showToast(`Added marker #${code}!`);renderMarkers(true);
+}
+
+// ===================== GAMES & ITEMS =====================
+function renderGames(){
+  document.getElementById('itemsGrid').innerHTML=state.items.map((item,i)=>{
+    const isKeep=item.type==='keep',isGame=item.type==='game',n=item.active.reduce((a,p)=>a+(p.qty||1),0),hasSpace=n<item.maxGroup;
+    const visual=item.image?`<img src="${item.image}" alt="" class="w-16 h-16 rounded-2xl object-cover border border-slate-200 shrink-0" />`:`<div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-slate-100 to-indigo-50 flex items-center justify-center text-3xl shrink-0">${esc(item.emoji||'🎲')}</div>`;
+    const pct=Math.min(100,Math.round(n/item.maxGroup*100));
+    return `<div class="card-in bg-white/90 rounded-3xl p-4 border border-slate-200 shadow-sm hover:shadow-md transition flex flex-col justify-between gap-4" style="animation-delay:${i*50}ms">
+      <div class="flex items-start gap-3.5">${visual}
+        <div class="min-w-0 flex-1">
+          <div class="flex flex-wrap items-center gap-1.5 mb-1">
+            ${isKeep?`<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-extrabold">KEEP IT! NO RETURN</span>`:''}
+            ${item.isPingPong?`<span class="px-2 py-0.5 rounded-full bg-purple-100 text-purple-800 text-[10px] font-extrabold">2v2 DOUBLES</span>`:''}
+            ${!isKeep?`<span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[10px] font-bold">Max Group: ${item.maxGroup}</span>`:''}
+          </div>
+          <h3 class="font-game text-lg font-bold leading-tight">${esc(item.name)}</h3>
+          <p class="text-xs text-slate-500 mt-0.5">${esc(item.note||'')}</p>
+        </div>
+      </div>
+      ${isKeep?`<button onclick="startItemAction('${esc(item.id)}','keep')" class="w-full py-3 rounded-2xl bg-emerald-500 hover:bg-emerald-600 text-white font-extrabold text-sm active:scale-95 transition">✨ Claim One (Keep It!)</button>`
+      :`<div class="space-y-2"><div class="w-full h-2 rounded-full bg-slate-100 overflow-hidden"><div class="progress-bar-fill h-full rounded-full ${hasSpace?'bg-emerald-400':'bg-amber-400'}" style="width:${pct}%"></div></div>
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-xs font-bold ${hasSpace?'text-emerald-600':'text-amber-600'}">${n} / ${item.maxGroup} Playing${item.waitlist.length?` • ${item.waitlist.length} waiting`:''}</span>
+          <div class="flex items-center gap-2">
+            ${item.active.length?`<button onclick="returnItemAll('${esc(item.id)}')" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">Done / Return</button>`:''}
+            <button onclick="startItemAction('${esc(item.id)}','${hasSpace?'checkout':'waitlist'}')" class="px-4 py-2 rounded-xl ${hasSpace?'bg-indigo-600 hover:bg-indigo-700 text-white':'bg-amber-400 hover:bg-amber-500 text-slate-950'} text-xs font-extrabold active:scale-95 transition">${hasSpace?(isGame?'Sign Up':'Check Out'):'Join Waitlist'}</button>
+          </div></div></div>`}
+    </div>`;}).join('');
+  renderSignupSheet();renderPingPongBracket();
+}
+function renderSignupSheet(){
+  document.getElementById('signupSheetContainer').innerHTML=state.items.filter(i=>i.type!=='keep').map(item=>{
+    const n=item.active.reduce((a,p)=>a+(p.qty||1),0);
+    return `<div class="border border-slate-200 rounded-2xl p-3.5 bg-slate-50/70 space-y-2">
+      <div class="flex items-center justify-between gap-2"><div class="font-extrabold text-sm flex items-center gap-2"><span>${esc(item.emoji||'🎲')}</span> ${esc(item.name)}</div><span class="text-xs font-bold text-slate-500">${n}/${item.maxGroup}</span></div>
+      <div class="flex flex-wrap gap-1.5">${item.active.length?item.active.map(p=>`<span class="px-2.5 py-1 rounded-xl bg-emerald-100 text-emerald-900 text-xs font-bold">${esc(p.initials)}${p.qty>1?` (×${p.qty})`:''} • <span class="font-normal opacity-80">${esc(p.time)}</span></span>`).join(''):`<span class="text-xs text-slate-400 font-medium">Open — ready for players!</span>`}</div>
+      ${item.waitlist.length?`<div class="pt-1.5 border-t border-slate-200 flex flex-wrap items-center gap-1.5"><span class="text-[11px] font-extrabold text-amber-700 uppercase">Waitlist:</span>${item.waitlist.map((w,idx)=>`<span class="px-2 py-0.5 rounded-lg bg-amber-100 text-amber-900 text-xs font-bold">#${idx+1} ${esc(w.initials)}${w.qty>1?` (×${w.qty})`:''}</span>`).join('')}</div>`:''}
+    </div>`;}).join('');
+}
+function renderPingPongBracket(){
+  const pp=state.items.find(i=>i.isPingPong),slots=[];
+  if(pp)pp.active.forEach(p=>{for(let i=0;i<(p.qty||1);i++)slots.push(p.initials);});
+  const s=[0,1,2,3].map(i=>slots[i]?esc(slots[i]):'<span class="opacity-50">Open</span>');
+  document.getElementById('pingPongBracket').innerHTML=`
+    <div class="bg-white/10 rounded-2xl p-3.5 border border-white/15"><div class="text-[11px] font-extrabold uppercase tracking-wider text-cyan-300 mb-2">Team A</div><div class="grid grid-cols-2 gap-2"><div class="bg-white/15 rounded-xl py-2.5 text-center font-game font-bold">${s[0]}</div><div class="bg-white/15 rounded-xl py-2.5 text-center font-game font-bold">${s[1]}</div></div></div>
+    <div class="text-center font-game text-lg font-bold tracking-widest text-amber-300">VS</div>
+    <div class="bg-white/10 rounded-2xl p-3.5 border border-white/15"><div class="text-[11px] font-extrabold uppercase tracking-wider text-rose-300 mb-2">Team B</div><div class="grid grid-cols-2 gap-2"><div class="bg-white/15 rounded-xl py-2.5 text-center font-game font-bold">${s[2]}</div><div class="bg-white/15 rounded-xl py-2.5 text-center font-game font-bold">${s[3]}</div></div></div>`;
+}
+function startItemAction(itemId,mode){
+  const item=state.items.find(i=>i.id===itemId);if(!item)return;
+  pendingAction={kind:'item',itemId,mode};
+  openInitialsPrompt(mode==='keep'?`Claim: ${item.name}`:(mode==='waitlist'?`Join Waitlist: ${item.name}`:`Sign Up: ${item.name}`),
+    mode==='keep'?'Keep it! Enter your 2-letter initials to log your claim.':'Enter 2-letter initials and group size.',mode!=='keep'&&item.maxGroup>1);
+}
+function returnItemAll(itemId){
+  const item=state.items.find(i=>i.id===itemId);if(!item)return;
+  const old=item.active.map(a=>a.initials).join(', ');item.active=[];
+  let promoted=[];
+  while(item.waitlist.length){const n=item.waitlist[0],used=item.active.reduce((a,p)=>a+(p.qty||1),0);if(used+(n.qty||1)>item.maxGroup)break;item.waitlist.shift();item.active.push({initials:n.initials,qty:n.qty,time:nowStamp()});promoted.push(n.initials);}
+  if(promoted.length){showToast(`${promoted.join(', ')} moved up to play ${item.name}! 🎉`);confetti(innerWidth/2,innerHeight/3,60,.8);playSound('success');}
+  else{showToast(`${item.name} is now open!`);playSound('pop');}
+  addLog(old||'?','Returned Item',`Finished/returned ${item.name}`);renderGames();
+}
+function openUploadItemModal(){playSound('click');uploadedImageDataUrl=null;document.getElementById('uploadPreviewBox').innerHTML='📦';document.getElementById('newItemName').value='';document.getElementById('newItemImage').value='';openModal('uploadItemModal');}
+function previewUploadedImage(e){
+  const file=e.target.files&&e.target.files[0];if(!file)return;
+  const img=new Image(),reader=new FileReader();
+  reader.onload=ev=>{img.onload=()=>{const c=document.createElement('canvas'),s=Math.min(1,256/Math.max(img.width,img.height));c.width=img.width*s;c.height=img.height*s;c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+    uploadedImageDataUrl=c.toDataURL('image/jpeg',.8);document.getElementById('uploadPreviewBox').innerHTML=`<img src="${uploadedImageDataUrl}" class="w-full h-full object-cover" />`;};img.src=ev.target.result;};
+  reader.readAsDataURL(file);
+}
+function saveNewItem(){
+  const name=document.getElementById('newItemName').value.trim(),type=document.getElementById('newItemType').value;
+  const maxGroup=Math.max(1,Math.min(10,parseInt(document.getElementById('newItemMaxGroup').value)||1));
+  if(!name)return showToast('Please enter an item name!','warn');
+  state.items.push({id:'custom-'+Date.now(),name,type,emoji:type==='keep'?'🎨':(type==='game'?'🎮':'📦'),maxGroup,image:uploadedImageDataUrl,active:[],waitlist:[],note:type==='keep'?'Keep It! No Checkout / No Return needed.':'Custom classroom item'});
+  addLog('TC','Added Item',`Uploaded "${name}" (${type})`);closeModal('uploadItemModal');playSound('success');showToast(`Added "${name}"!`);renderGames();
+}
+
+// ===================== INITIALS MODAL =====================
+function openInitialsPrompt(title,desc,showQty){
+  playSound('whoosh');
+  document.getElementById('initialsModalTitle').textContent=title;
+  document.getElementById('initialsModalDesc').textContent=desc;
+  document.getElementById('modalInitialsInput').value='';
+  document.getElementById('playerPreview').classList.add('hidden');
+  document.getElementById('initialsError').classList.add('hidden');
+  document.getElementById('modalQtyWrapper').classList.toggle('hidden',!showQty);
+  selectModalQty(1,true);openModal('initialsModal');
+  setTimeout(()=>document.getElementById('modalInitialsInput').focus(),100);
+}
+function selectModalQty(q,silent){
+  modalSelectedQty=q;if(!silent)playSound('select',q);
+  document.querySelectorAll('.qty-btn').forEach((b,i)=>{b.className=`qty-btn py-3 rounded-2xl font-game font-bold text-xl border-2 ${i+1===q?'border-indigo-600 bg-indigo-50 text-indigo-700':'border-slate-200 text-slate-700'}`;});
+}
+function confirmInitialsModal(){
+  const initials=document.getElementById('modalInitialsInput').value.trim().toUpperCase(),err=document.getElementById('initialsError');
+  if(!/^[A-Z]{2}$/.test(initials)){err.textContent='Please enter EXACTLY 2 letters (First & Last initial).';err.classList.remove('hidden');playSound('buzz');document.querySelector('#initialsModal .modal-panel').classList.add('shake');setTimeout(()=>document.querySelector('#initialsModal .modal-panel').classList.remove('shake'),500);return;}
+  if(pendingAction.kind==='item'){
+    const item=state.items.find(i=>i.id===pendingAction.itemId);
+    if(item&&pendingAction.mode!=='keep'&&[...item.active,...item.waitlist].some(p=>p.initials===initials)){err.textContent=`${initials} is already signed up for this!`;err.classList.remove('hidden');playSound('buzz');return;}
+    if(item&&pendingAction.mode==='checkout'){const used=item.active.reduce((a,p)=>a+(p.qty||1),0);if(used+modalSelectedQty>item.maxGroup){err.textContent=`Only ${item.maxGroup-used} spot${item.maxGroup-used===1?'':'s'} left!`;err.classList.remove('hidden');playSound('buzz');return;}}
+  }
+  pendingAction.initials=initials;pendingAction.qty=modalSelectedQty;closeModal('initialsModal');
+  if(pendingAction.kind==='item'&&pendingAction.mode==='keep'){
+    const item=state.items.find(i=>i.id===pendingAction.itemId);
+    getPlayer(initials);addLog(initials,'Keep It Claim',`Claimed ${item.name} (No return needed)`);
+    playSound('coin');confetti(innerWidth/2,innerHeight/2,50,.7);showToast(`${initials} claimed ${item.name}! ✨`);pendingAction=null;return;
+  }
+  const scale=pendingAction.kind==='markers'?pendingAction.codes.length:pendingAction.qty;
+  pendingAction.level=scale>=3?3:(scale===2?2:1);
+  showIntro();
+}
+
+// ===================== CHALLENGE FLOW =====================
+let currentQ=null,timerId=null,timeLeft=0,answered=false;
+const LEVEL_XP={1:20,2:35,3:55};
+function showIntro(){
+  const {level,initials}=pendingAction,p=getPlayer(initials);
+  document.getElementById('introLevelStars').textContent='⭐'.repeat(level);
+  document.getElementById('introTitle').textContent=`Level ${level} Challenge`;
+  document.getElementById('introDesc').innerHTML=`${esc(initials)}, answer this TEKS question to unlock your ${pendingAction.kind==='markers'?'markers':'spot'}!`;
+  const t=state.settings.timer;
+  document.getElementById('introChips').innerHTML=[`<span class="px-3 py-1 rounded-full bg-white/20">+${LEVEL_XP[level]} XP</span>`,
+    p.streak?`<span class="px-3 py-1 rounded-full bg-white/20"><span class="flame">🔥</span> ${p.streak} streak</span>`:'',
+    t?`<span class="px-3 py-1 rounded-full bg-white/20">⏱️ ${t}s</span>`:''].join('');
+  openModal('introModal');playSound('drum');setTimeout(()=>playSound('drum'),180);
+}
+function cancelChallenge(){closeModal('introModal');closeModal('mathModal');pendingAction=null;}
+function beginQuestion(){
+  closeModal('introModal');playSound('whoosh');
+  if(!QBANK.length)QBANK=fromSnapshot();
+  const {level,initials}=pendingAction;currentQ=pickQuestion(level);saveState();answered=false;
+  const p=getPlayer(initials);
+  document.getElementById('mathTeksBadge').textContent=`TEKS ${currentQ.teks}`;
+  document.getElementById('mathLevelBadge').textContent=`${'⭐'.repeat(level)} Level ${level}`;
+  const sb=document.getElementById('mathStreakBadge');sb.classList.toggle('hidden',!p.streak);sb.innerHTML=`<span class="flame">🔥</span> ${p.streak} streak`;
+  document.getElementById('mathWho').textContent=`${initials} • Level ${levelFromXP(p.xp)} ${rankOf(p.xp)[1]}`;
+  document.getElementById('mathQuestionText').textContent=currentQ.q;
+  document.getElementById('mathFeedback').classList.add('hidden');
+  document.getElementById('mathCloseBtn').classList.remove('hidden');
+  document.getElementById('mathDoneBtn').classList.add('hidden');
+  document.getElementById('mathSource').textContent=bankSource==='live'?'TEKS question bank':'Offline question set';
+  const order=currentQ.opts.map((o,i)=>i).sort(()=>Math.random()-.5);
+  const letters='ABCD';
+  document.getElementById('mathChoicesGrid').innerHTML=order.map((i,k)=>`<button data-idx="${i}" onclick="submitAnswer(${i},this)" class="choice-btn card-in p-4 rounded-2xl border-2 border-slate-200 bg-slate-50 hover:bg-indigo-50 hover:border-indigo-500 text-left font-bold text-base flex items-center gap-3" style="animation-delay:${k*70}ms"><span class="w-8 h-8 shrink-0 rounded-xl bg-white border-2 border-slate-200 flex items-center justify-center font-game text-sm text-slate-500">${letters[k]||''}</span><span>${esc(currentQ.opts[i])}</span></button>`).join('');
+  openModal('mathModal');startTimer();
+}
+function startTimer(){
+  stopTimer();const t=+state.settings.timer;const wrap=document.getElementById('timerWrap');
+  if(!t){wrap.classList.add('hidden');return;}
+  wrap.classList.remove('hidden');timeLeft=t;updateTimerUI(t);
+  timerId=setInterval(()=>{timeLeft--;updateTimerUI(t);if(timeLeft<=5&&timeLeft>0)playSound('tick');if(timeLeft<=0){stopTimer();submitAnswer(-1,null);}},1000);
+}
+function updateTimerUI(t){const ring=document.getElementById('timerRing');ring.style.strokeDashoffset=125.66*(1-timeLeft/t);ring.style.stroke=timeLeft<=5?'#e11d48':timeLeft<=t/3?'#f59e0b':'#6366f1';document.getElementById('timerText').textContent=Math.max(0,timeLeft);}
+function stopTimer(){if(timerId){clearInterval(timerId);timerId=null;}}
+function submitAnswer(choice,btn){
+  if(answered)return;answered=true;stopTimer();
+  const fb=document.getElementById('mathFeedback'),btns=document.querySelectorAll('#mathChoicesGrid button');
+  btns.forEach(b=>b.disabled=true);document.getElementById('mathCloseBtn').classList.add('hidden');
+  const correctBtn=[...btns].find(b=>+b.dataset.idx===currentQ.ans);
+  const {initials,level}=pendingAction,p=getPlayer(initials);
+  if(choice===currentQ.ans){
+    const wasMissed=p.lastMiss;p.correct++;p.streak++;p.best=Math.max(p.best,p.streak);p.lastMiss=false;
+    if(level===3)p.hardWins=(p.hardWins||0)+1;if(wasMissed)p.comeback=(p.comeback||0)+1;
+    const bonus=Math.min(p.streak-1,5)*5,timeBonus=state.settings.timer&&timeLeft>state.settings.timer/2?10:0,gain=LEVEL_XP[level]+bonus+timeBonus;
+    awardXP(initials,gain);
+    btn.classList.remove('bg-slate-50','border-slate-200','hover:bg-indigo-50','hover:border-indigo-500');btn.classList.add('border-emerald-500','bg-emerald-100','text-emerald-900','correct-pulse');
+    const r=btn.getBoundingClientRect();confetti(r.left+r.width/2,r.top+r.height/2,140,1.1);
+    playSound('success');if(p.streak>=3)setTimeout(()=>playSound('streak',Math.min(p.streak,12)),350);else setTimeout(()=>playSound('coin'),350);
+    floatText(`+${gain} XP`,r.left+r.width/2,r.top);
+    const cheers=['🎉 Awesome job!','🚀 Nailed it!','🌟 Brilliant!','💥 Boom! Correct!','🧠 Big brain move!','🏆 Champion answer!'];
+    fb.className='rounded-2xl p-4 text-center bg-emerald-100 text-emerald-800';
+    fb.innerHTML=`<div class="font-game text-2xl font-bold">${cheers[Math.floor(Math.random()*cheers.length)]}</div>
+      <div class="text-sm font-bold mt-1">+${LEVEL_XP[level]} XP${bonus?` • 🔥 Streak bonus +${bonus}`:''}${timeBonus?` • ⚡ Speed bonus +${timeBonus}`:''}</div>
+      ${p.streak>=2?`<div class="text-xs font-extrabold text-orange-600 mt-1"><span class="flame">🔥</span> ${p.streak} in a row!</div>`:''}
+      <div class="text-xs font-semibold mt-2 text-emerald-700">Checking you out now…</div>`;
+    fb.classList.remove('hidden');
+    checkBadges(initials);
+    setTimeout(()=>{closeModal('mathModal');finalizePendingAction(true);},1900);
+  }else{
+    p.missed++;p.streak=0;p.lastMiss=true;
+    if(btn){btn.classList.remove('bg-slate-50','border-slate-200');btn.classList.add('bg-rose-100','border-rose-500','text-rose-900');}
+    if(correctBtn){correctBtn.classList.remove('bg-slate-50','border-slate-200');correctBtn.classList.add('bg-emerald-100','border-emerald-500','text-emerald-900');}
+    const panel=document.getElementById('mathPanel'),ov=document.getElementById('mathModal');
+    panel.classList.remove('shake');void panel.offsetWidth;panel.classList.add('shake');ov.classList.add('flash-red');setTimeout(()=>ov.classList.remove('flash-red'),500);
+    playSound('buzz');
+    fb.className='rounded-2xl p-4 text-center bg-rose-50 text-rose-800 border border-rose-200';
+    fb.innerHTML=`<div class="font-game text-xl font-bold">${choice===-1?'⏰ Time\'s up!':'So close!'}</div>
+      <div class="text-sm font-semibold mt-1 text-slate-700">Answer: <b>${esc(currentQ.opts[currentQ.ans])}</b></div>
+      ${currentQ.why?`<div class="text-xs mt-1 text-slate-600">💡 ${esc(currentQ.why)}</div>`:''}
+      <div class="text-xs font-bold mt-2">Head to the end of the line and try again when it's your turn. You've got this! 💪</div>`;
+    fb.classList.remove('hidden');
+    document.getElementById('mathDoneBtn').classList.remove('hidden');
+    finalizePendingAction(false);
+  }
+}
+function finalizePendingAction(passed){
+  if(!pendingAction)return;
+  const {kind,initials,qty,level}=pendingAction;
+  if(!passed){
+    const desc=kind==='markers'?`Markers: ${pendingAction.codes.join(', ')}`:`Item: ${(state.items.find(i=>i.id===pendingAction.itemId)||{}).name}`;
+    state.retryQueue.push({id:Date.now(),initials,time:nowStamp(),reason:`Missed Level ${level} (${desc})`});
+    addLog(initials,'Challenge Miss',`TEKS ${currentQ.teks} • Sent to end of line (${desc})`);
+    updateQueueBadge();pendingAction=null;return;
+  }
+  getPlayer(initials).checkouts++;
+  if(kind==='markers'){
+    const ts=nowStamp();
+    pendingAction.codes.forEach(code=>{const m=state.markers.find(x=>x.code===code);if(m){m.holder=initials;m.timestamp=ts;}});
+    addLog(initials,'Marker Checkout',`Checked out ${pendingAction.codes.join(', ')} (Lvl ${level}, TEKS ${currentQ.teks})`);
+    showToast(`${initials} checked out ${pendingAction.codes.join(', ')}! 🖍️`);
+    selectedMarkers=[];renderMarkers();
+  }else{
+    const item=state.items.find(i=>i.id===pendingAction.itemId);
+    if(item){const ts=nowStamp();
+      if(pendingAction.mode==='waitlist'){item.waitlist.push({initials,qty,time:ts});addLog(initials,'Joined Waitlist',`${item.name} (×${qty}, TEKS ${currentQ.teks})`);showToast(`${initials} joined the waitlist for ${item.name}!`);}
+      else{item.active.push({initials,qty,time:ts});addLog(initials,'Game/Item Sign-Up',`${item.name} (×${qty}, Lvl ${level}, TEKS ${currentQ.teks})`);showToast(`${initials} signed up for ${item.name}! 🎮`);}
+      renderGames();}
+  }
+  saveState();pendingAction=null;
+}
+
+// ===================== VOTE =====================
+const VOTE_GAMES=[
+  {id:'psmove-ping-pong',name:'Ping-Pong',emoji:'🏓',desc:'Fast-paced 2v2 Doubles • Tag out every 4 pts',color:'from-indigo-500 to-purple-600'},
+  {id:'psmove-disc-golf',name:'Disc Golf',emoji:'🥏',desc:'Precision outdoor throws with the Move wand',color:'from-emerald-500 to-teal-600'},
+  {id:'psmove-bocce-ball',name:'Bocce Ball',emoji:'⚪',desc:'Classic strategy & accuracy rolling game',color:'from-amber-500 to-orange-600'}];
+function renderVotes(){
+  const counts=VOTE_GAMES.map(g=>(state.votes[g.id]||[]).length),total=counts.reduce((a,b)=>a+b,0),max=Math.max(...counts);
+  document.getElementById('totalVotesCount').textContent=total;
+  const leaders=VOTE_GAMES.filter((g,i)=>counts[i]===max&&max>0),t=document.getElementById('leaderTitle'),s=document.getElementById('leaderSubtitle');
+  if(!total){t.textContent='Cast the First Vote!';s.textContent='Vote below with your 2-letter initials to decide what we play on the PS3.';}
+  else if(leaders.length===1){t.textContent=`${leaders[0].emoji} ${leaders[0].name} is Leading!`;s.textContent=`${max} of ${total} votes (${Math.round(max/total*100)}%)`;}
+  else{t.textContent=`It's a Tie: ${leaders.map(l=>l.name).join(' & ')}!`;s.textContent=`Each tied leader has ${max} vote${max>1?'s':''}.`;}
+  document.getElementById('voteOptionsGrid').innerHTML=VOTE_GAMES.map((g,i)=>{
+    const voters=state.votes[g.id]||[],pct=total?Math.round(voters.length/total*100):0,lead=leaders.length===1&&leaders[0].id===g.id;
+    return `<div class="card-in bg-white/90 rounded-3xl p-5 border-2 ${lead?'border-amber-400 shadow-lg shadow-amber-100':'border-slate-200 shadow-sm'} flex flex-col justify-between gap-4 relative" style="animation-delay:${i*80}ms">
+      ${lead?'<div class="absolute -top-3 -right-2 text-3xl">👑</div>':''}
+      <div><div class="w-14 h-14 rounded-2xl bg-gradient-to-br ${g.color} flex items-center justify-center text-3xl text-white shadow-md mb-3">${g.emoji}</div>
+        <h3 class="font-game text-2xl font-bold">${g.name}</h3><p class="text-xs text-slate-500 mt-0.5">${g.desc}</p></div>
+      <div class="space-y-2"><div class="flex items-center justify-between text-xs font-extrabold"><span class="text-slate-600">${voters.length} vote${voters.length===1?'':'s'}</span><span class="text-indigo-600">${pct}%</span></div>
+        <div class="w-full h-4 rounded-full bg-slate-100 overflow-hidden"><div class="progress-bar-fill h-full rounded-full bg-gradient-to-r ${g.color}" style="width:${pct}%"></div></div>
+        <div class="flex flex-wrap gap-1 min-h-[22px]">${voters.map(v=>`<span class="px-2 py-0.5 rounded-md bg-slate-100 text-[10px] font-extrabold text-slate-600">${esc(v)}</span>`).join('')}</div></div>
+      <button onclick="castVote('${g.id}',this)" class="w-full py-3.5 rounded-2xl bg-slate-900 hover:bg-indigo-600 text-white font-extrabold text-sm active:scale-95 transition">Vote for ${g.name}</button>
+    </div>`;}).join('');
+}
+function castVote(gameId,btn){
+  const initials=document.getElementById('voterInitials').value.trim().toUpperCase();
+  if(!/^[A-Z]{2}$/.test(initials)){playSound('buzz');showToast('Enter your 2-letter initials above first!','warn');document.getElementById('voterInitials').focus();return;}
+  if(Object.values(state.votes).some(l=>l.includes(initials))){playSound('buzz');showToast(`${initials} already voted!`,'warn');return;}
+  state.votes[gameId].push(initials);const g=VOTE_GAMES.find(x=>x.id===gameId),p=getPlayer(initials);p.votes++;awardXP(initials,5);
+  addLog(initials,'PSMove Vote',`Voted for ${g.name}`);
+  const r=btn.getBoundingClientRect();confetti(r.left+r.width/2,r.top,60,.8);floatText('+5 XP',r.left+r.width/2,r.top-10);playSound('coin');
+  document.getElementById('voterInitials').value='';showToast(`${initials} voted for ${g.name}!`);checkBadges(initials);saveState();renderVotes();
+}
+
+// ===================== LEADERS =====================
+function renderLeaders(){
+  const list=Object.entries(state.players).map(([ini,p])=>({ini,...p})).sort((a,b)=>b.xp-a.xp||b.correct-a.correct);
+  document.getElementById('statPlayers').textContent=list.length;
+  document.getElementById('statCorrect').textContent=list.reduce((a,p)=>a+p.correct,0);
+  const top=list.slice(0,3),order=[1,0,2],heights=['h-28','h-36','h-24'],medals=['🥇','🥈','🥉'],cols=['from-amber-300 to-yellow-500','from-slate-200 to-slate-400','from-orange-300 to-amber-600'];
+  document.getElementById('podium').innerHTML=order.map((i,k)=>{const p=top[i];return `<div class="text-center card-in" style="animation-delay:${k*120}ms">
+    ${p?`<div class="text-4xl mb-1">${medals[i]}</div><div class="font-game text-2xl font-bold">${esc(p.ini)}</div><div class="text-xs font-bold text-slate-500 mb-2">${p.xp} XP • Lv ${levelFromXP(p.xp)}</div>`:'<div class="text-sm text-slate-300 font-bold mb-2">—</div>'}
+    <div class="${heights[k]} rounded-t-3xl bg-gradient-to-b ${cols[i]} shadow-inner flex items-start justify-center pt-3 font-game text-3xl font-bold text-white/90">${i+1}</div></div>`;}).join('');
+  const q=(document.getElementById('playerLookup').value||'');
+  const shown=list.filter(p=>!q||p.ini.includes(q));
+  document.getElementById('leaderList').innerHTML=shown.length?shown.map(p=>{
+    const lvl=levelFromXP(p.xp),r=rankOf(p.xp),lo=xpForLevel(lvl),hi=xpForLevel(lvl+1),pct=Math.round((p.xp-lo)/(hi-lo)*100),rank=list.indexOf(p)+1;
+    return `<div class="flex items-center gap-3 p-3 rounded-2xl ${rank<=3?'bg-amber-50 border border-amber-200':'bg-slate-50 border border-slate-100'}">
+      <div class="w-8 text-center font-game font-bold text-slate-400">#${rank}</div>
+      <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-indigo-500 to-pink-500 text-white flex items-center justify-center font-game font-bold text-lg shrink-0">${esc(p.ini)}</div>
+      <div class="flex-1 min-w-0">
+        <div class="flex items-center justify-between gap-2"><div class="font-bold text-sm">${r[2]} ${r[1]} • Level ${lvl}</div><div class="font-game font-bold text-indigo-600">${p.xp} XP</div></div>
+        <div class="w-full h-2 rounded-full bg-slate-200 overflow-hidden mt-1"><div class="h-full rounded-full bg-gradient-to-r from-indigo-500 to-pink-500" style="width:${pct}%"></div></div>
+        <div class="flex items-center justify-between mt-1 text-[11px] font-semibold text-slate-500"><span>✅ ${p.correct} • ❌ ${p.missed} • 🔥 best ${p.best}${p.streak?` • now ${p.streak}`:''}</span><span>${p.badges.map(id=>(BADGES.find(b=>b.id===id)||{}).icon||'').join(' ')}</span></div>
+      </div></div>`;}).join(''):`<div class="text-center text-sm text-slate-400 py-6 font-semibold">No players yet — answer a challenge to get on the board!</div>`;
+  document.getElementById('badgeGallery').innerHTML=BADGES.map(b=>{const n=list.filter(p=>p.badges.includes(b.id)).length;return `<div class="rounded-2xl border border-slate-200 bg-slate-50 p-3 text-center"><div class="text-3xl ${n?'':'grayscale opacity-40'}">${b.icon}</div><div class="font-bold text-sm mt-1">${b.name}</div><div class="text-[11px] text-slate-500">${b.desc}</div><div class="text-[10px] font-extrabold text-indigo-600 mt-1">${n} earned</div></div>`;}).join('');
+}
+
+// ===================== ADMIN =====================
+function updateQueueBadge(){const b=document.getElementById('queueBadge'),n=state.retryQueue.length;b.textContent=n;b.classList.toggle('hidden',n===0);}
+function fillSettings(){
+  document.getElementById('setGrade').innerHTML=GRADES.map(([v,l])=>`<option value="${v}" ${v==state.settings.grade?'selected':''}>${l}</option>`).join('');
+  document.getElementById('setSubject').innerHTML=SUBJECTS.map(s=>`<option ${s===state.settings.subject?'selected':''}>${s}</option>`).join('');
+  document.getElementById('setTimer').value=String(state.settings.timer||0);
+}
+function saveSettings(){
+  const g=+document.getElementById('setGrade').value,s=document.getElementById('setSubject').value,t=+document.getElementById('setTimer').value;
+  const changed=g!==state.settings.grade||s!==state.settings.subject;
+  state.settings={grade:g,subject:s,timer:t};if(changed)state.recentQ=[];saveState();playSound('click');
+  if(changed)loadQuestionBank(true);else showToast(t?`Timer set to ${t}s`:'Timer off','info');
+}
+function renderAdmin(){
+  updateQueueBadge();fillSettings();renderBankStatus();
+  document.getElementById('retryQueueList').innerHTML=state.retryQueue.length?state.retryQueue.map((r,idx)=>`
+    <div class="flex items-center justify-between gap-3 p-3 rounded-2xl bg-rose-50 border border-rose-200">
+      <div><span class="font-extrabold text-rose-900 mr-2">#${idx+1} ${esc(r.initials)}</span><span class="text-xs text-rose-700">${esc(r.reason)} • ${esc(r.time)}</span></div>
+      <button onclick="removeRetryItem(${r.id})" class="px-3 py-1.5 rounded-xl bg-white border border-rose-200 text-xs font-extrabold text-emerald-700 hover:bg-emerald-50 whitespace-nowrap">✓ Turn Ready</button>
+    </div>`).join(''):`<div class="text-sm text-slate-400 font-medium py-3 text-center">No students waiting in the retry line! 🎉</div>`;
+  document.getElementById('logCountBadge').textContent=`${state.logs.length} entries`;
+  document.getElementById('activityLogBody').innerHTML=state.logs.length?state.logs.map(l=>`<tr>
+    <td class="py-2.5 pr-4 text-xs text-slate-500 whitespace-nowrap">${esc(l.time)}</td><td class="py-2.5 pr-4 font-extrabold">${esc(l.initials)}</td>
+    <td class="py-2.5 pr-4"><span class="px-2 py-0.5 rounded-lg ${/Miss/.test(l.action)?'bg-rose-100 text-rose-700':'bg-slate-100 text-slate-700'} text-xs font-bold whitespace-nowrap">${esc(l.action)}</span></td>
+    <td class="py-2.5 text-xs text-slate-600">${esc(l.details)}</td></tr>`).join(''):`<tr><td colspan="4" class="py-8 text-center text-sm text-slate-400 font-medium">No activity logged yet.</td></tr>`;
+}
+function removeRetryItem(id){playSound('pop');state.retryQueue=state.retryQueue.filter(r=>r.id!==id);saveState();renderAdmin();}
+function clearRetryQueue(){playSound('click');state.retryQueue=[];saveState();renderAdmin();}
+function resetVotesOnly(){playSound('click');state.votes={'psmove-ping-pong':[],'psmove-disc-golf':[],'psmove-bocce-ball':[]};addLog('TC','Reset Votes','Cleared all PSMove votes');showToast('PSMove votes cleared!');renderAdmin();}
+function resetXPOnly(){if(!confirm('Reset all XP, streaks and badges?'))return;state.players={};addLog('TC','Reset XP','Cleared all XP and badges');showToast('XP & badges cleared!');renderAdmin();}
+function exportBackupJSON(){
+  const blob=new Blob([JSON.stringify(state,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');
+  a.href=url;a.download=`classhub-backup-${new Date().toISOString().slice(0,10)}.json`;a.click();URL.revokeObjectURL(url);playSound('success');showToast('JSON backup exported!');
+}
+function importBackupJSON(e){
+  const file=e.target.files&&e.target.files[0];if(!file)return;const reader=new FileReader();
+  reader.onload=ev=>{try{const parsed=JSON.parse(ev.target.result);if(!parsed.markers||!parsed.items)throw 0;state=migrate(parsed);saveState();renderAll();loadQuestionBank();playSound('success');showToast('Backup imported successfully!');}
+    catch(err){playSound('buzz');showToast('Invalid JSON backup file.','error');}};
+  reader.readAsText(file);
+}
+function executeFullReset(){state=createDefaultState();selectedMarkers=[];saveState();closeModal('confirmModal');renderAll();loadQuestionBank();playSound('pop');showToast('All data reset to defaults.');}
+function renderAll(){renderMarkers(true);renderGames();renderVotes();renderLeaders();renderAdmin();}
+
+// ===================== INIT =====================
+window.addEventListener('DOMContentLoaded',()=>{
+  fxInit();QBANK=fromSnapshot();
+  try{const c=JSON.parse(localStorage.getItem(BANK_CACHE_KEY)||'null');if(c&&c.grade==state.settings.grade&&c.subject===state.settings.subject&&c.qs&&c.qs.length){QBANK=c.qs;bankSource='cache';}}catch(e){}
+  setMarkerFilter('all');switchTab('markers');renderAll();
+  booting=false;loadQuestionBank();
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'){['initialsModal','uploadItemModal','addMarkerModal','confirmModal','levelUpModal'].forEach(closeModal);}});
+});
+</script>
+</body>
+</html>
