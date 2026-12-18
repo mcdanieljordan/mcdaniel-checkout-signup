@@ -45,6 +45,9 @@
   .choice-btn{transition:transform .12s ease,background-color .15s,border-color .15s}
   .choice-btn:not(:disabled):hover{transform:translateY(-2px)}
   ::-webkit-scrollbar{width:6px;height:6px}::-webkit-scrollbar-track{background:transparent}::-webkit-scrollbar-thumb{background:#cbd5e1;border-radius:9999px}
+  .just-swapped{box-shadow:0 0 0 4px #f472b6,0 0 18px 4px rgba(244,114,182,.75)!important;animation:swapGlow 1.2s ease-in-out infinite alternate}
+  @keyframes swapGlow{0%{box-shadow:0 0 0 3px #f472b6,0 0 8px 2px rgba(244,114,182,.5)}100%{box-shadow:0 0 0 5px #fb923c,0 0 22px 6px rgba(251,146,60,.8)}}
+  .missing-x{background:repeating-linear-gradient(135deg,rgba(255,255,255,.85) 0 6px,rgba(226,232,240,.9) 6px 12px)}
   @media (prefers-reduced-motion: reduce){*{animation-duration:.01ms!important;animation-iteration-count:1!important}}
 </style>
 </head>
@@ -97,22 +100,29 @@
       </div>
       <div class="flex flex-wrap items-center gap-2">
         <div class="relative flex-1 sm:flex-none sm:w-56">
-          <input id="markerSearch" type="text" placeholder="Search # (e.g. 216, CG5)..." oninput="renderMarkers(true)" class="w-full pl-9 pr-3 py-2.5 rounded-xl bg-slate-100 border border-transparent focus:bg-white focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 outline-none text-sm font-medium" />
+          <input id="markerSearch" type="text" placeholder="Search # or color (216, blue)..." oninput="renderMarkers(true)" class="w-full pl-9 pr-3 py-2.5 rounded-xl bg-slate-100 border border-transparent focus:bg-white focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 outline-none text-sm font-medium" />
           <svg class="w-4 h-4 text-slate-400 absolute left-3 top-3" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m0 0A7.5 7.5 0 1010.5 18a7.5 7.5 0 006.15-3.35z"/></svg>
         </div>
         <div class="inline-flex bg-slate-100 p-1 rounded-xl">
           <button data-filter="all" onclick="setMarkerFilter('all')" class="marker-filter-btn px-3 py-1.5 rounded-lg text-xs font-bold">All</button>
           <button data-filter="available" onclick="setMarkerFilter('available')" class="marker-filter-btn px-3 py-1.5 rounded-lg text-xs font-bold">Available</button>
           <button data-filter="out" onclick="setMarkerFilter('out')" class="marker-filter-btn px-3 py-1.5 rounded-lg text-xs font-bold">Out</button>
+          <button data-filter="missing" onclick="setMarkerFilter('missing')" class="marker-filter-btn px-3 py-1.5 rounded-lg text-xs font-bold">Missing</button>
+        </div>
+        <div class="inline-flex bg-slate-100 p-1 rounded-xl">
+          <button data-sort="num" onclick="setMarkerSort('num')" class="sort-btn px-3 py-1.5 rounded-lg text-xs font-bold">🔢 Number</button>
+          <button data-sort="spectrum" onclick="setMarkerSort('spectrum')" class="sort-btn px-3 py-1.5 rounded-lg text-xs font-bold">🌈 Rainbow</button>
         </div>
         <button onclick="openSwapModal()" class="px-3.5 py-2.5 rounded-xl bg-gradient-to-r from-pink-500 to-orange-400 text-white text-xs font-bold active:scale-95 transition shadow-md shadow-pink-200">🔄 Swap / Return</button>
         <button onclick="openAddMarkerModal()" class="px-3.5 py-2.5 rounded-xl bg-slate-900 text-white text-xs font-bold hover:bg-slate-800 active:scale-95 transition">+ Add Marker</button>
       </div>
     </div>
-    <div class="grid grid-cols-3 gap-3">
+    <div class="grid grid-cols-2 sm:grid-cols-5 gap-3">
       <div class="bg-white/90 rounded-2xl p-3 border border-slate-200 flex items-center justify-between"><span class="text-xs font-bold text-slate-500 uppercase tracking-wide">Total</span><span id="statTotalMarkers" class="font-game text-xl font-bold">0</span></div>
       <div class="bg-emerald-50 rounded-2xl p-3 border border-emerald-200 flex items-center justify-between"><span class="text-xs font-bold text-emerald-700 uppercase tracking-wide">Available</span><span id="statAvailMarkers" class="font-game text-xl font-bold text-emerald-700">0</span></div>
-      <div class="bg-amber-50 rounded-2xl p-3 border border-amber-200 flex items-center justify-between"><span class="text-xs font-bold text-amber-700 uppercase tracking-wide">Checked Out</span><span id="statOutMarkers" class="font-game text-xl font-bold text-amber-700">0</span></div>
+      <div class="bg-amber-50 rounded-2xl p-3 border border-amber-200 flex items-center justify-between"><span class="text-xs font-bold text-amber-700 uppercase tracking-wide">Lent Out</span><span id="statOutMarkers" class="font-game text-xl font-bold text-amber-700">0</span></div>
+      <button onclick="setMarkerFilter('missing')" class="bg-rose-50 rounded-2xl p-3 border border-rose-200 flex items-center justify-between"><span class="text-xs font-bold text-rose-700 uppercase tracking-wide">Missing</span><span id="statMissingMarkers" class="font-game text-xl font-bold text-rose-700">0</span></button>
+      <button onclick="setMarkerFilter('out')" class="col-span-2 sm:col-span-1 bg-gradient-to-r from-amber-400 to-rose-500 text-white rounded-2xl p-3 flex items-center justify-between shadow-md"><span class="text-xs font-extrabold uppercase tracking-wide leading-tight text-left">Missing +<br>Lent Out</span><span id="statGoneMarkers" class="font-game text-2xl font-bold">0</span></button>
     </div>
     <div id="markersGrid" class="grid grid-cols-5 sm:grid-cols-8 md:grid-cols-10 lg:grid-cols-12 gap-1.5"></div>
   </section>
@@ -131,7 +141,7 @@
       </div>
     </div>
     <div class="bg-white/90 rounded-3xl p-4 border border-amber-200 shadow-sm">
-      <div class="flex items-center justify-between mb-3"><h3 class="font-game text-xl font-bold">🖍️ Markers Out <span class="text-sm text-slate-400">(in number order — tap one)</span></h3></div>
+      <div class="flex items-center justify-between mb-3"><h3 class="font-game text-xl font-bold">🖍️ Markers Out <span class="text-sm text-slate-400">(tap one)</span></h3></div>
       <div id="glanceGrid" class="grid grid-cols-4 sm:grid-cols-6 md:grid-cols-8 lg:grid-cols-10 gap-2"></div>
     </div>
     <div class="bg-white/90 rounded-3xl p-4 border border-slate-200 shadow-sm">
@@ -148,7 +158,7 @@
         <p class="text-sm text-slate-500">Find a student to see what they have, return everything, or see their history.</p>
       </div>
       <div class="flex items-center gap-2">
-        <input id="studentSearch" type="text" placeholder="🔍 Search code or emoji" oninput="renderStudents()" class="w-56 px-4 py-3 rounded-2xl bg-slate-100 border-2 border-transparent focus:bg-white focus:border-indigo-500 outline-none font-bold" />
+        <input id="studentSearch" type="text" placeholder="🔍 Search name or emoji" oninput="renderStudents()" class="w-56 px-4 py-3 rounded-2xl bg-slate-100 border-2 border-transparent focus:bg-white focus:border-indigo-500 outline-none font-bold" />
         <div class="inline-flex bg-slate-100 p-1 rounded-xl">
           <button data-sf="holding" onclick="setStudentFilter('holding')" class="sf-btn px-3 py-2 rounded-lg text-xs font-bold">Has Stuff</button>
           <button data-sf="all" onclick="setStudentFilter('all')" class="sf-btn px-3 py-2 rounded-lg text-xs font-bold">All</button>
@@ -195,7 +205,7 @@
         <div>
           <p class="text-xs font-extrabold uppercase tracking-widest text-amber-100">1 Shared PS3 • Sports Champions</p>
           <h2 id="leaderTitle" class="font-game text-3xl font-bold mt-1">Cast the First Vote!</h2>
-          <p id="leaderSubtitle" class="text-sm text-white/90 mt-1">Vote below with your 3-character code.</p>
+          <p id="leaderSubtitle" class="text-sm text-white/90 mt-1">Pick your name below and vote.</p>
         </div>
         <div class="bg-white/20 backdrop-blur rounded-2xl px-5 py-3 text-center">
           <div id="totalVotesCount" class="font-game text-4xl font-bold">0</div>
@@ -205,11 +215,11 @@
     </div>
     <div class="bg-white/90 rounded-3xl p-5 border border-slate-200 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
       <div>
-        <h3 class="text-base font-extrabold">Your Code to Vote</h3>
-        <p class="text-xs text-slate-500">3 characters (letters, numbers or symbols). One vote per student. Voting earns <span class="font-bold text-amber-600">+5 XP</span>!</p>
+        <h3 class="text-base font-extrabold">Pick Your Name to Vote</h3>
+        <p class="text-xs text-slate-500">Pick your name. One vote per student. Voting earns <span class="font-bold text-amber-600">+5 XP</span>!</p>
       </div>
       <div class="flex items-center gap-3">
-        <input id="voterInitials" type="text" placeholder="AB1" autocomplete="off" autocapitalize="characters" oninput="this.value=cleanId(this.value)" class="w-28 text-center font-game text-3xl font-bold tracking-widest py-2 rounded-2xl border-2 border-slate-200 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 outline-none uppercase" />
+        <select id="voterInitials" class="min-w-[12rem] px-3 py-3 rounded-2xl border-2 border-slate-200 bg-white font-bold text-lg outline-none focus:border-indigo-500"></select>
         <span class="text-xs font-semibold text-slate-400">Then tap a game<br/>card to vote!</span>
       </div>
     </div>
@@ -233,7 +243,7 @@
     <div class="bg-white/90 rounded-3xl p-5 border border-slate-200 shadow-sm">
       <div class="flex items-center justify-between mb-3">
         <h3 class="font-game text-xl font-bold">All Players</h3>
-        <input id="playerLookup" type="text" placeholder="Find code" oninput="this.value=cleanId(this.value);renderLeaders()" class="w-28 text-center font-bold py-2 rounded-xl border-2 border-slate-200 focus:border-indigo-500 outline-none uppercase text-sm" />
+        <input id="playerLookup" type="text" placeholder="Find name" oninput="renderLeaders()" class="w-36 text-center font-bold py-2 rounded-xl border-2 border-slate-200 focus:border-indigo-500 outline-none text-sm" />
       </div>
       <div id="leaderList" class="space-y-2"></div>
     </div>
@@ -281,6 +291,33 @@
       <button onclick="toggleQuestions()" class="qToggle px-5 py-3 rounded-2xl text-sm font-extrabold"></button>
     </div>
 
+    <!-- Class list -->
+    <div class="bg-white/90 rounded-3xl p-5 border border-indigo-200 shadow-sm space-y-3">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <div>
+          <h2 class="font-game text-xl font-bold flex items-center gap-2"><span>👥</span> Class List <span id="rosterCount" class="text-sm text-slate-400"></span></h2>
+          <p class="text-xs text-slate-500">One student per line (first name + last initial). Students tap their name to check out. Saved only on this device.</p>
+        </div>
+        <button onclick="saveRoster()" class="px-4 py-2.5 rounded-xl bg-indigo-600 text-white text-xs font-bold hover:bg-indigo-700 active:scale-95 transition">💾 Save Class List</button>
+      </div>
+      <textarea id="rosterBox" rows="6" class="w-full px-3 py-2.5 rounded-xl border-2 border-slate-200 focus:border-indigo-500 outline-none text-sm font-semibold" placeholder="Adalyn R.&#10;Akhil G.&#10;..."></textarea>
+    </div>
+
+    <!-- Missing markers -->
+    <div class="bg-white/90 rounded-3xl p-5 border border-rose-200 shadow-sm space-y-3">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <div>
+          <h2 class="font-game text-xl font-bold flex items-center gap-2"><span>⚠️</span> Missing Markers <span id="missingCount" class="text-sm text-slate-400"></span></h2>
+          <p class="text-xs text-slate-500">Type a marker # to mark it missing. Tap ✅ when it turns up.</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <input id="missingCodeInput" type="text" placeholder="e.g. 216" onkeydown="if(event.key==='Enter')markMissingByInput()" class="w-28 px-3 py-2.5 rounded-xl border-2 border-slate-200 focus:border-rose-400 outline-none text-sm font-bold uppercase" />
+          <button onclick="markMissingByInput()" class="px-4 py-2.5 rounded-xl bg-rose-500 text-white text-xs font-bold active:scale-95 transition">Mark Missing</button>
+        </div>
+      </div>
+      <div id="missingList" class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-6 gap-2"></div>
+    </div>
+
     <!-- Retry queue -->
     <div class="bg-white/90 rounded-3xl p-5 border border-rose-200 shadow-sm space-y-4">
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
@@ -316,7 +353,7 @@
       </div>
       <div class="overflow-x-auto">
         <table class="w-full text-left border-collapse">
-          <thead><tr class="border-b border-slate-200 text-xs font-bold text-slate-500 uppercase tracking-wider"><th class="py-2.5 pr-4">Time</th><th class="py-2.5 pr-4">Initials</th><th class="py-2.5 pr-4">Action</th><th class="py-2.5">Details</th></tr></thead>
+          <thead><tr class="border-b border-slate-200 text-xs font-bold text-slate-500 uppercase tracking-wider"><th class="py-2.5 pr-4">Time</th><th class="py-2.5 pr-4">Student</th><th class="py-2.5 pr-4">Action</th><th class="py-2.5">Details</th></tr></thead>
           <tbody id="activityLogBody" class="divide-y divide-slate-100 text-sm"></tbody>
         </table>
       </div>
@@ -340,15 +377,17 @@
 
 <!-- MODAL: INITIALS -->
 <div id="initialsModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
-  <div class="modal-panel bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl space-y-5">
+  <div class="modal-panel bg-white rounded-3xl max-w-2xl w-full p-6 shadow-2xl space-y-5 max-h-[92vh] overflow-y-auto">
     <div>
-      <h3 id="initialsModalTitle" class="font-game text-2xl font-bold">Enter Initials</h3>
-      <p id="initialsModalDesc" class="text-sm text-slate-500 mt-1">Your 3-character code (letters, numbers or symbols).</p>
+      <h3 id="initialsModalTitle" class="font-game text-2xl font-bold">Who are you?</h3>
+      <p id="initialsModalDesc" class="text-sm text-slate-500 mt-1">Tap your name.</p>
     </div>
     <div class="space-y-4">
       <div>
-        <label class="block text-xs font-bold text-slate-600 uppercase tracking-wide mb-1.5">Your 3-Character Code</label>
-        <input id="modalInitialsInput" type="text" placeholder="AB1" autocomplete="off" autocapitalize="characters" oninput="this.value=cleanId(this.value);previewPlayer()" onkeydown="if(event.key==='Enter')confirmInitialsModal()" class="w-full text-center font-game text-4xl font-bold tracking-[0.25em] py-3 rounded-2xl border-2 border-slate-200 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-100 outline-none uppercase" />
+        <label class="block text-xs font-bold text-slate-600 uppercase tracking-wide mb-1.5">Tap Your Name</label>
+        <div id="namePicker" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2 max-h-[46vh] overflow-y-auto p-1"></div>
+        <div id="typedNameWrap" class="hidden mt-2">
+        <input id="modalInitialsInput" type="text" placeholder="First name + last initial" autocomplete="off" autocapitalize="words" oninput="this.value=cleanId(this.value);previewPlayer()" onkeydown="if(event.key==='Enter')confirmInitialsModal()" class="w-full text-center font-game text-4xl font-bold py-3 rounded-2xl border-2 border-slate-200 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-100 outline-none uppercase" /></div>
         <div id="playerPreview" class="hidden mt-2 rounded-2xl bg-indigo-50 border border-indigo-100 px-3 py-2 text-sm font-bold text-indigo-800 text-center"></div>
       </div>
       <div id="modalQtyWrapper" class="hidden">
@@ -553,8 +592,8 @@ const SNAPSHOT_G4_MATH = [["4.1.A",2,"A recipe uses 3/4 cup of flour for one bat
 const SUBJECTS = ['Mathematics','Science','Social Studies','English Language Arts and Reading','Health Education','Physical Education','Technology Applications','Fine Arts'];
 const GRADES = [[0,'Kindergarten'],[1,'Grade 1'],[2,'Grade 2'],[3,'Grade 3'],[4,'Grade 4'],[5,'Grade 5'],[6,'Grade 6'],[7,'Grade 7'],[8,'Grade 8']];
 
-const cleanId=v=>[...String(v||'').replace(/\s/g,'').toUpperCase()].slice(0,3).join('');
-const validId=v=>[...String(v||'')].length===3&&!/\s/.test(v);
+const cleanId=v=>String(v||'').replace(/\s+/g,' ').replace(/^ /,'').slice(0,24);
+const validId=v=>String(v||'').trim().length>=2;
 const jsArg=v=>esc(JSON.stringify(String(v)));
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
@@ -639,7 +678,8 @@ function floatText(text,x=innerWidth/2,y=innerHeight/2,color){
 }
 
 // ===================== DEFAULT DATA =====================
-const RAW_MARKER_CODES=['7528','216','7538','2288','174','2213','106','196','96','GG9','WG0.5','405','155','5','59','47','76','0','82','230','2467','431','GG1','18','139','33','58','7493','638','185','132','198','479','140','WG8','17','489','32','31','175','99','3583','85','133','GG3','7546','92','16','412','37','164','54','72','70','298','138','95','535','64','181','56','57','61','62','143','83','134','CG0.5','430','267','14','141','52','2582','87','69','81','921','188','WG3','WG5','15','36','917','53','2665','178','24','146','263','100','WG4','956','12','154','27','327','2233','35','2065','73','66','97','CG1','126','10','142','51','172','68','147','205','7595','98','BG3','GG7','673','183','48','173','659','107','171','410','CG2','104','7545','13','25','42','350','34','67','77','121','545','CG5','2215','232','7502','166','46','9544','144','75','125','1775','94','WG9','BG7','CG6','8','26','50','122','179','9421','333','131','286','G7','7','28','41','45','358','319','88','137','93','BG5','WG2','CG8','187','7593','7507','CG4','43','323','190','135','91','BG9','778','7510','44','353','55','2925','136','102','WG6','371','3','23','2283','462','124','2727','182','84','9','101','CG9','5305','2','22','163','49','123','3935','63','7743','145','103','BG1','WG1','1','21','218','38','167','74','89','86','109','CG3','169'];
+const MARKER_SET=[["187","Geranium","#de1d43"],["8","Rose Pink","#fd9aae"],["126","Golden Brown","#e7ac57"],["3","Rose Red","#f8277d"],["76","Sky Blue","#b0d1f7"],["61","Peacock Green","#34aace"],["21","Terra Cotta","#f98b5d"],["BG1","Blue Grey","#e0dee2"],["2","Old Red","#b24765"],["7510","Storm Beige","#db8638"],["28","Fruit Pink","#fdc5b5"],["29","Barely Beige","#fbd2a4"],["26","Pastel Peach","#edcaa8"],["218","Tea Rose","#fcc88a"],["38","Pale Yellow","#f4e186"],["163","Green Bice","#e5e287"],["24","Marigold","#fd9d10"],["7533","Deep Hemp Ash","#5c4843"],["41","Olive Green","#d1ae59"],["50","Forest Green","#3b6873"],["33","Melon Yellow","#fdb326"],["173","Dim Green","#e1debe"],["462","Dark Brown","#654a48"],["167","Pale Green Light","#cfe8b6"],["7507","Warm Gold","#f79745"],["83","Lavender","#8b6d9a"],["138","Light Pink","#f9bfce"],["103","Potato Brown","#e68973"],["13","Scarlet","#fb5670"],["673","Dahlia","#fa60a7"],["1","Wine Red","#bc3658"],["9421","Powder Blue","#c0ceef"],["171","Jade Green","#a5e7df"],["166","Mignonette","#d8e7ce"],["137","Medium Pink","#f5c8d6"],["353","Aqua Green","#2dd3b1"],["142","Pale Cream","#fad5b7"],["9544","Leaf White","#daeac9"],["36","Cream","#fcc288"],["46","Vivid Green","#4db988"],["42","Bronze Green","#8c8364"],["48","Yellow Green","#c0c94e"],["15","Geranium Red","#fb426b"],["27","Powder Pink","#f8cdb5"],["179","Aqua Mint","#75dae2"],["232","Peach Red","#f60fad"],["350","Celadon","#37715f"],["56","Mint Green","#19ab8c"],["74","Brilliant Blue","#5675c9"],["327","Peacock Green Dark","#107587"],["7","Cosmos","#fca3ab"],["196","Pale Pink Light","#f5c6d2"],["2233","Flax Blue","#04b3c9"],["2665","Hyacinth","#6e4286"],["143","Mint Blue","#beddea"],["181","Brown","#964743"],["410","Caribe Cocoa","#de9680"],["75","Dark Blue Light","#bdb9e0"],["185","Pale Blue Light","#a1caeb"],["183","Phthalo Blue","#74a4ea"],["7528","Pacific Grey","#9e827c"],["141","Buttercup Yellow","#f5d4bc"],["140","Light Orange","#f89380"],["412","Burnt Umber","#d0927e"],["2727","Bright Blue","#6a7ddd"],["139","Soft Peach","#f7c1af"],["155","Pale Ivory","#f3ce9e"],["638","Light Blue","#139be9"],["52","Deep Green","#326257"],["56B","Mint Green","#0f9a72"],["123","Fluorescent Yellow","#e9e46e"],["154","Dark Suntan","#f8b099"],["31","Dark Yellow","#ee9339"],["286","Blue","#3546a0"],["109","Pearl White","#dec8b1"],["53","Turquoise Green","#357476"],["CG1","Cool Grey","#d4c7d0"],["145","Pale Lavender","#e8d3e1"],["32","Deep Yellow","#ef9b3f"],["58","Mint Green Light","#5ebbb1"],["12","Coral Red","#f8616e"],["7538","Rock Ash","#8f9183"],["87","Azalea Purple","#d83b87"],["45","Canaria Yellow","#efcd43"],["140B","Orange","#e88e67"],["23","Orange","#fb823f"],["405","Black Grey","#504040"],["25","Salmon Pink","#ecbfac"],["124","Fluorescent Green","#b7d53f"],["55","Emerald Green","#25a180"],["CG4","Cool Grey","#b7b5bc"],["358","Light Misty Green","#3b9b38"],["5","Cherry Pink","#ed456b"],["169","Putty","#d5b994"],["17","Pastel Pink","#f99fcd"],["44","Fresh Yellow","#fcbb13"],["2925","Old Wooden Blue","#2f4da4"],["43","Deep Olive Green","#4e6c53"],["319","Water Blue","#187891"],["89","Pale Purple","#f58eb4"],["63","Cerulean Blue","#3897d1"],["230","Pink","#fb85b4"],["22","French Vermilion","#ea5341"],["323","Lake Green","#0b6699"],["2582","Lilac","#b04a98"],["333","Bluish Green","#0da6a6"],["7743","Cassia Green","#266646"],["84","Pastel Violet","#f897bf"],["66","Baby Blue","#2ca8e1"],["73","Ultra Marine","#7360a7"],["69","Prussian Blue","#57577c"],["131","Pale Peach","#efc1b9"],["7565","Caramel","#a46158"],["126B","Fluorescent Pink","#ee37ab"],["51","Dark Green","#3f5251"],["67","Light Aqua Blue","#87c3df"],["37","Pastel Yellow","#faca0f"],["917","Baby Yellow","#f0dda8"],["1775","Melon Pink","#f9738e"],["659","Light Baby Blue","#9ea2dd"],["2065","Wisteria","#cd58c2"],["144","Baby Blue Light","#b5c0e3"],["16","Coral Pink","#f65c6a"],["9","Pale Pink","#f98baf"],["86","Vivid Reddish Purple","#e23295"],["921","Crape Myrtle","#f48bd6"],["107","Sand","#f3a074"],["164","Anise","#edd175"],["10","Deep Red","#d40b54"],["7493","White Lotus Leaf","#9eb277"],["7502","Khaki Grey","#dab084"],["121","Fluorescent Coral Red","#eb3b63"],["178","Cool Shadow","#9bcad2"],["205","Pale Red","#e00436"],["35","Lemon Yellow","#f6b309"],["49","Pastel Green","#ecce98"],["34","Yellow","#fcb405"],["3935","Bright Yellow","#f3cf07"],["72","Napoleon Blue","#4e6489"],["65","Ice Blue","#40aac9"],["77","Pale Blue","#dac6dd"],["47","Grass Green","#5bc863"],["2288","Tender Pear","#b3d366"],["68","Turquoise Blue","#75c9e2"],["147","Pale Lilac","#f1b1d5"],["59","Pale Green","#79cd81"],["0","Colorless Blender","#ede4de"],["174","Spring Dim Green","#bfc48d"],["263","Tender Purple","#eaa1c5"],["198","Tender Pink","#f58fb4"],["70","Royal Blue","#1b5fbf"],["3583","Star Purple","#483271"],["122","Fluorescent Orange","#f15741"],["489","Light Blush","#f5b3a0"],["2213","Deep Sea Blue","#21537a"],["81","Deep Violet","#552b72"],["106","Light Yellow","#eec106"],["268","Purple","#522a62"],["85","Vivid Purple","#a73886"],["656","Jasper","#c3adba"],["82","Light Violet","#763f8c"],["298","Doll Blue","#2fa5e8"],["67B","Pastel Blue","#58bff5"],["14","Vermilion","#fb6b55"],["2715","Hydrangea","#a864b8"],["135","Pale Cherry Pink","#f6beb2"],["93","Burnt Orange","#b06960"],["88","Purple Grey","#f49ec0"],["62","Marine Blue","#677b92"],["101","Yellow Ochre","#cd8d5f"],["102","Raw Umber","#be8f80"],["91","Natural Oak","#a24e4e"],["BG5","Blue Grey","#88929f"],["BG7","Blue Grey","#6e6e77"],["182","Frost Blue","#b6d7e2"],["CG9","Cool Grey","#726c76"],["WG6","Warm Grey","#94898f"],["BG9","Blue Grey","#71727c"],["WG2","Warm Grey","#a38f94"],["CG7","Cool Grey","#67646a"],["WG1","Warm Grey","#ceb9b9"],["5305","Greek White","#9d9aa1"],["371","Dark Olive","#6d642d"],["7761","Green Glaze Yellow","#5a492a"],["CG8","Cool Grey","#7a717b"],["WG7","Warm Grey","#857981"],["94","Brick Brown","#af5452"],["545","Ice Grey","#9e9ca3"],["146","Mauve Shadow","#eac2d7"],["125","Fluorescent Rose","#e724a2"],["99","Bronze","#7b5e5a"],["57","Turquoise Green Light","#167b7e"],["WG9","Warm Grey","#5e545b"],["CG5","Cool Grey","#8f8891"],["CG2","Cool Grey","#bcb4bb"],["98","Chestnut Brown","#5c3f42"],["97","Rose Beige","#d78d71"],["100","Walnut","#9e7247"],["190","Carnation","#fc92bb"],["GG5","Green Grey","#8c8c95"],["104","Brown Grey","#be8a4d"],["BG3","Blue Grey","#aeadc7"],["18","Peach","#f78a95"],["WG4","Warm Grey","#8f7c81"],["CG6","Cool Grey","#706e73"],["CG3","Cool Grey","#9c95a0"],["7545","Aoki Grey","#5d6167"],["GG7","Green Grey","#5e5b61"],["54","Viridian","#2d5d5e"],["4","Vivid Red","#d82746"],["136","Blush","#e9acae"],["134","Raw Silk","#e9b9a2"],["216","Purple Red","#883553"],["133","Baby Pink","#dcaa95"],["132","Milky White","#eec4b7"],["2283","Milk Green","#aed895"],["172","Spectrum Green","#b6e0d0"],["188","Bordeaux","#692d33"],["CG0.5","Cool Grey","#c8bac1"],["95","Burnt Sienna","#9b5e52"],["GG3","Green Grey","#b1acb2"],["479","Light Brown","#a16154"],["2467","Raspberry Brown","#eca272"],["96","Mahogany","#bb766a"],["WG3","Warm Grey","#9b868a"],["430","Grey","#726671"],["535","Steel Grey","#6a6973"],["7546","Dark Slate Grey","#4c4a4f"],["175","Lime Green","#9eb576"],["431","Cold Grey","#7e8087"],["GG9","Green Grey","#616063"],["WG5","Warm Grey","#7a6d71"],["267","Violet","#652e6f"],["64","Indian Blue","#106d9f"],["92","Chocolate","#805450"],["WG8","Warm Grey","#827b7d"],["GG1","Green Grey","#cdc6c4"],["WG0.5","Warm Grey","#d3c2c4"]];
+// [code, color name, color sampled from the Dec 18 photo]. Second copies of a number end in B.
 function approxMarkerHex(code){
   const c=String(code).toUpperCase();
   if(c==='0')return '#f8fafc';
@@ -669,24 +709,38 @@ const STORAGE_KEY='classhub_checkout_v1';
 const BANK_CACHE_KEY='classhub_qbank_cache_v2';
 function createDefaultState(){
   return {
-    markers:[...new Set(RAW_MARKER_CODES)].map(code=>({code,hex:approxMarkerHex(code),holder:null,timestamp:null})),
+    markers:MARKER_SET.map(([code,name,hex])=>({code,name,hex,holder:null,timestamp:null,missing:false})),
+    roster:[],dataVersion:3,
     items:createDefaultItems(),
     votes:{'psmove-ping-pong':[],'psmove-disc-golf':[],'psmove-bocce-ball':[]},
     retryQueue:[],logs:[],players:{},recentQ:[],
-    settings:{mode:'g2eq',grade:4,subject:'Mathematics',timer:0,questionsOn:true}
+    settings:{mode:'g2eq',grade:4,subject:'Mathematics',timer:0,questionsOn:true,markerSort:'num'}
   };
 }
 function migrate(s){
-  const d=createDefaultState();
+  const d=createDefaultState(),ver=s.dataVersion||0;
   for(const k of Object.keys(d))if(s[k]===undefined)s[k]=d[k];
   s.settings=Object.assign({},d.settings,s.settings||{});
   s.items.forEach(i=>{i.active=i.active||[];i.waitlist=i.waitlist||[];});
+  if(!Array.isArray(s.roster))s.roster=[];
+  if(ver<3){
+    // Dec 18 2026: new marker set from the photo + start fresh with 3Zn names (old 3-character students erased)
+    s.markers=d.markers;s.players={};s.logs=[];s.retryQueue=[];s.recentQ=[];s.votes=d.votes;
+    s.items.forEach(i=>{i.active=[];i.waitlist=[];});
+    s.dataVersion=3;
+  }
+  s.markers.forEach(m=>{if(!m.name){const f=MARKER_SET.find(x=>x[0]===m.code);if(f)m.name=f[1];}});
   return s;
 }
 function loadState(){try{const raw=localStorage.getItem(STORAGE_KEY);if(raw)return migrate(JSON.parse(raw));}catch(e){}return createDefaultState();}
 function saveState(){try{localStorage.setItem(STORAGE_KEY,JSON.stringify(state));}catch(e){showToast('Storage full! Try removing large photos.','error');}}
 
 let state=loadState();
+// One-time roster import from a link: ...#roster=Name%20A.|Name%20B.
+(function(){try{const h=location.hash||'';if(h.startsWith('#roster=')){const names=decodeURIComponent(h.slice(8)).split('|').map(x=>cleanId(x).trim()).filter(validId);
+  if(names.length){state.roster=[...new Set(names)];saveState();setTimeout(()=>showToast(`Class list saved: ${state.roster.length} students ✅`),600);}
+  history.replaceState(null,'',location.pathname+location.search);}}catch(e){}})();
+window.addEventListener('hashchange',()=>{if((location.hash||'').startsWith('#roster='))location.reload();});
 let selectedMarkers=[],currentMarkerFilter='all',pendingAction=null,uploadedImageDataUrl=null,modalSelectedQty=1;
 function nowStamp(){return new Date().toLocaleString([],{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});}
 function addLog(initials,action,details,ids){state.logs.unshift({id:Date.now()+Math.random(),time:nowStamp(),initials,action,details,ids:ids||[initials]});if(state.logs.length>2000)state.logs.pop();saveState();}
@@ -735,10 +789,10 @@ function showLevelUp(ini,lvl){
   setTimeout(()=>closeModal('levelUpModal'),3500);
 }
 function previewPlayer(){
-  const id=cleanId(document.getElementById('modalInitialsInput').value),box=document.getElementById('playerPreview');
+  const id=cleanId(document.getElementById('modalInitialsInput').value).trim(),box=document.getElementById('playerPreview');
   if(validId(id)&&state.players[id]){const p=state.players[id],r=rankOf(p.xp),held=state.markers.filter(m=>m.holder===id).length;
     box.innerHTML=`${p.emoji||r[2]} Welcome back, ${esc(id)}! Level ${levelFromXP(p.xp)} • ${p.xp} XP • 🖍️ ${held}/3 markers${p.streak?` • <span class="flame">🔥</span>${p.streak}`:''}`;box.classList.remove('hidden');}
-  else if(validId(id)){box.innerHTML='✨ New student! You\'ll pick your emoji next.';box.classList.remove('hidden');}
+  else if(validId(id)){box.innerHTML=`✨ Hi ${esc(id)}! You\'ll pick your emoji next.`;box.classList.remove('hidden');}
   else box.classList.add('hidden');
 }
 
@@ -747,10 +801,27 @@ function previewPlayer(){
 const EMOJIS=['🦊','🐼','🐯','🦁','🐸','🐵','🐨','🐷','🐮','🐰','🐻','🐶','🐱','🦄','🐲','🦖','🦕','🐙','🦈','🐬','🐳','🦋','🐝','🐞','🐢','🦉','🦅','🐧','🦜','🦩','🐊','🦒','🦓','🐘','🦔','🦦','🐿️','🦀','🐠','🐌',
 '🍕','🍔','🌮','🍩','🍪','🍦','🧁','🍓','🍉','🍌','🍍','🥑','🌽','🥕','🍿','🧀',
 '⚽','🏀','🏈','⚾','🎾','🏐','🏓','🥏','🛹','🚲','🎮','🎲','🧩','🎨','🎸','🥁','🎺','🎹',
-'🚀','🛸','🚗','🚒','🚁','⛵','🚂','🏎️','⭐','🌈','⚡','🔥','❄️','🌙','☀️','🌵','🌻','🍀','💎','👑','🎩','🧢','🕶️','🎈','🎁','🏆','🔮','🧲','🪐','🌋'];
+'🚀','🛸','🚗','🚒','🚁','⛵','🚂','🏎️','⭐','🌈','⚡','🔥','❄️','🌙','☀️','🌵','🌻','🍀','💎','👑','🎩','🧢','🕶️','🎈','🎁','🏆','🔮','🧲','🪐','🌋',
+'🐺','🦝','🐹','🐭','🐔','🐤','🦆','🦢','🦚','🦤','🦇','🐛','🐜','🪲','🦗','🕷️','🦂','🐍','🦎','🦑','🦐','🦞','🐡','🐟','🦭','🐋','🐅','🐆','🦬','🐃','🐂','🐄','🐎','🦄','🦌','🐐','🐑','🦙','🐪','🦘','🦥','🦨','🦡','🐾','🐉','🦖',
+'🍎','🍐','🍊','🍋','🍇','🫐','🍒','🍑','🥭','🥥','🥝','🍅','🥦','🥨','🥯','🧇','🥞','🌭','🍟','🍗','🥪','🌯','🍜','🍣','🍙','🥟','🍰','🎂','🍫','🍬','🍭','🧃','🥤','🧋',
+'🏉','🎱','🏒','🏑','🥍','🏏','⛳','🏹','🥊','🥋','⛸️','🎿','🏂','🏄','🏊','🚴','🤸','⛹️','🏋️','🧗','🤾','🏆','🥇','🎯','🪀','🪁','🛼','🎳',
+'🎤','🎧','🎷','🪕','🎻','🪘','🎬','📷','🎭','🖌️','🖍️','✏️','📚','🔭','🔬','🧪','🧬','💡','🔦','🧸','🪄','🎪','🎡','🎢','🎠',
+'🚜','🚓','🚑','🚌','🛻','🏍️','🛴','✈️','🚤','🛶','⚓','🗿','🏰','🗽','🗼','🏝️','⛰️','🌊','🌪️','☄️','🌟','✨','💫','🌸','🌺','🌷','🌹','🍁','🍄','🌴','🌲','🐚','🪸',
+'🤖','👾','👻','🎃','🦸','🧙','🧚','🧜','🥷','🐲','💜','💙','💚','💛','🧡','❤️','🩷','🤍','🖤','🔶','🔷','🟣','🟢','🔺','♠️','♥️','♦️','♣️','🎵','☮️','☯️'];
+const EMOJI_LIST=[...new Set(EMOJIS)];
 function who(id,plain){if(!id)return '';const e=(state.players[id]||{}).emoji||'';return plain?`${e} ${id}`.trim():`${e?`<span>${e}</span> `:''}${esc(id)}`;}
-function markerKey(code){const c=String(code).toUpperCase();if(/^\d+(\.\d+)?$/.test(c))return [0,'',parseFloat(c)];const m=c.match(/^([A-Z]+)(\d+(\.\d+)?)?/);return [1,m?m[1]:c,m&&m[2]?parseFloat(m[2]):0];}
-function sortedMarkers(){return state.markers.slice().sort((a,b)=>{const x=markerKey(a.code),y=markerKey(b.code);return x[0]-y[0]||(x[1]<y[1]?-1:x[1]>y[1]?1:0)||x[2]-y[2];});}
+function markerKey(code){const c=String(code).toUpperCase();if(/^\d/.test(c))return [0,c.replace(/^[\d.]+/,''),parseFloat(c)];const m=c.match(/^([A-Z]+)(\d+(\.\d+)?)?/);return [1,m?m[1]:c,m&&m[2]?parseFloat(m[2]):0];}
+function numCmp(a,b){const x=markerKey(a.code),y=markerKey(b.code);return x[0]-y[0]||(x[0]===0?(x[2]-y[2]||(x[1]<y[1]?-1:x[1]>y[1]?1:0)):((x[1]<y[1]?-1:x[1]>y[1]?1:0)||x[2]-y[2]));}
+function hexHsl(hex){const r=parseInt(hex.slice(1,3),16)/255,g=parseInt(hex.slice(3,5),16)/255,b=parseInt(hex.slice(5,7),16)/255,mx=Math.max(r,g,b),mn=Math.min(r,g,b),l=(mx+mn)/2,d=mx-mn;
+  let h=0,s=0;if(d){s=d/(1-Math.abs(2*l-1));h=mx===r?((g-b)/d)%6:mx===g?(b-r)/d+2:(r-g)/d+4;h*=60;if(h<0)h+=360;}return [h,s,l];}
+function spectrumKey(m){const [h,s,l]=hexHsl(m.hex||'#999999');if(m.code==='0')return [2,0,0];if(s<.16||l>.93||l<.1)return [1,-l,0];return [0,(h+12)%360,-l];}
+function specCmp(a,b){const x=spectrumKey(a),y=spectrumKey(b);return x[0]-y[0]||Math.round(x[1]/6)-Math.round(y[1]/6)||x[2]-y[2]||x[1]-y[1];}
+function sortedMarkers(mode){mode=mode||state.settings.markerSort||'num';return state.markers.slice().sort(mode==='spectrum'?specCmp:numCmp);}
+function setMarkerSort(m){state.settings.markerSort=m;saveState();playSound('click');renderSortBtns();renderMarkers(true);renderOut();}
+function renderSortBtns(){document.querySelectorAll('.sort-btn').forEach(b=>{b.className=`sort-btn px-3 py-1.5 rounded-lg text-xs font-bold ${b.dataset.sort===(state.settings.markerSort||'num')?'bg-white text-slate-900 shadow-sm':'text-slate-600'}`;});}
+const SWAP_LOCK_MS=10*60*1000;
+const justSwappedIn=m=>m&&m.swappedAt&&Date.now()-m.swappedAt<SWAP_LOCK_MS;
+const justSwappedOut=m=>m&&m.swappedOutAt&&Date.now()-m.swappedOutAt<SWAP_LOCK_MS;
 let emojiFor=null,emojiCb=null;
 function ensureEmoji(id,cb){const p=getPlayer(id);if(p.emoji)return cb();openEmojiPicker(id,cb);}
 function openEmojiPicker(id,cb){
@@ -758,7 +829,7 @@ function openEmojiPicker(id,cb){
   document.getElementById('emojiTitle').innerHTML=`Pick your emoji, <span class="text-indigo-600">${esc(id)}</span>!`;
   const taken={};Object.entries(state.players).forEach(([k,p])=>{if(p.emoji&&k!==id)taken[p.emoji]=k;});
   const mine=(state.players[id]||{}).emoji;
-  document.getElementById('emojiGrid').innerHTML=EMOJIS.map((e,i)=>taken[e]
+  document.getElementById('emojiGrid').innerHTML=EMOJI_LIST.map((e,i)=>taken[e]
     ?`<div class="aspect-square rounded-2xl bg-slate-100 flex flex-col items-center justify-center opacity-40"><span class="text-2xl grayscale">${e}</span><span class="text-[9px] font-extrabold">${esc(taken[e])}</span></div>`
     :`<button onclick="pickEmoji(${jsArg(e)})" class="card-in aspect-square rounded-2xl ${e===mine?'bg-indigo-100 ring-4 ring-indigo-400':'bg-slate-50 hover:bg-indigo-50'} border-2 border-slate-100 text-3xl flex items-center justify-center active:scale-90 transition" style="animation-delay:${Math.min(i,50)*8}ms">${e}</button>`).join('');
   openModal('emojiModal');playSound('whoosh');
@@ -789,7 +860,7 @@ function setQuestions(on){state.settings.questionsOn=on;addLog('TC',on?'Question
 
 // ===================== OWNERS, TRANSFERS, RETURNS =====================
 function allStudentIds(){
-  const s=new Set(Object.keys(state.players));
+  const s=new Set(Object.keys(state.players));(state.roster||[]).forEach(n=>s.add(n));
   state.markers.forEach(m=>m.holder&&s.add(m.holder));
   state.items.forEach(i=>[...i.active,...i.waitlist].forEach(p=>s.add(p.initials)));
   s.delete('TC');s.delete('?');return [...s].sort();
@@ -842,16 +913,39 @@ function returnAllFor(id){
   addLog(id,'Returned Everything',`${h.markers.map(m=>'#'+m.code).concat(h.items.map(i=>i.name)).join(', ')||'waitlist spots'}`);
   playSound('success');confetti(innerWidth/2,innerHeight/2,60,.7);showToast(`${who(id,true)} returned everything! 🙌`);refreshViews();
 }
+function markMissing(code){
+  const m=state.markers.find(x=>x.code===code);if(!m)return;const last=m.holder;
+  m.missing=true;m.holder=null;m.timestamp=null;m.missingSince=nowStamp();m.lastHolder=last||m.lastHolder||null;
+  addLog(last||'TC','Marker Missing',`#${code} ${m.name||''} marked missing${last?` (last with ${last})`:''}`,last?[last]:['TC']);
+  playSound('buzz');showToast(`#${code} marked MISSING`,'warn');closeModal('actionModal');refreshViews();if(!document.getElementById('tab-admin').classList.contains('hidden'))renderAdmin();
+}
+function markFound(code){
+  const m=state.markers.find(x=>x.code===code);if(!m)return;m.missing=false;m.missingSince=null;
+  addLog('TC','Marker Found',`#${code} ${m.name||''} is back`);playSound('success');showToast(`#${code} found! 🎉`);closeModal('actionModal');refreshViews();renderAdmin();
+}
+function markMissingByInput(){
+  const el=document.getElementById('missingCodeInput'),q=(el.value||'').trim().toUpperCase();if(!q)return;
+  const m=state.markers.find(x=>x.code.toUpperCase()===q);if(!m){playSound('buzz');showToast(`No marker #${q}`,'warn');return;}
+  if(m.missing){showToast(`#${q} is already missing`,'info');return;}el.value='';markMissing(m.code);
+}
 function openMarkerAction(code){
-  const m=state.markers.find(x=>x.code===code);if(!m||!m.holder)return;
+  const m=state.markers.find(x=>x.code===code);if(!m)return;
+  if(m.missing){const tc=isLightHex(m.hex)?'text-slate-900':'text-white';
+    document.getElementById('actionBody').innerHTML=`
+    <div class="h-20 rounded-2xl flex flex-col items-center justify-center font-game text-4xl font-bold ${tc}" style="background:${esc(m.hex)}">#${esc(m.code)}<span class="text-sm font-sans font-bold opacity-80">${esc(m.name||'')}</span></div>
+    <div class="text-center mt-3"><div class="font-game text-2xl font-bold text-rose-600">⚠️ Missing</div><div class="text-xs text-slate-400">since ${esc(m.missingSince||'')}${m.lastHolder?` • last with ${who(m.lastHolder)}`:''}</div></div>
+    <button onclick="markFound(${jsArg(code)})" class="w-full mt-4 py-3 rounded-2xl bg-emerald-500 text-white font-extrabold active:scale-95 transition">✅ Found it! Put it back</button>`;
+    openModal('actionModal');playSound('click');return;}
+  if(!m.holder)return;
   const tc=isLightHex(m.hex)?'text-slate-900':'text-white';
   document.getElementById('actionBody').innerHTML=`
-    <div class="h-20 rounded-2xl flex items-center justify-center font-game text-4xl font-bold ${tc}" style="background:${esc(m.hex)}">#${esc(m.code)}</div>
-    <div class="text-center mt-3"><div class="text-sm text-slate-500">Checked out by</div><div class="font-game text-3xl font-bold">${who(m.holder)}</div><div class="text-xs text-slate-400">since ${esc(m.timestamp||'')}</div></div>
+    <div class="h-20 rounded-2xl flex flex-col items-center justify-center font-game text-4xl font-bold ${tc}" style="background:${esc(m.hex)}">#${esc(m.code)}<span class="text-sm font-sans font-bold opacity-80">${esc(m.name||'')}</span></div>
+    <div class="text-center mt-3"><div class="text-sm text-slate-500">Checked out by</div><div class="font-game text-2xl font-bold">${who(m.holder)}</div><div class="text-xs text-slate-400">since ${esc(m.timestamp||'')}</div></div>
     <div class="grid grid-cols-2 gap-2 mt-4">
       <button onclick="returnMarker(${jsArg(code)});closeModal('actionModal')" class="py-3 rounded-2xl bg-amber-400 text-slate-900 font-extrabold active:scale-95 transition">↩️ Return</button>
-      <button onclick="closeModal('actionModal');openSwapModal();swapPick(${jsArg(m.holder)});swapChoose(${jsArg(code)})" class="py-3 rounded-2xl bg-gradient-to-r from-pink-500 to-orange-400 text-white font-extrabold active:scale-95 transition">🎨 Swap Color</button>
+      ${justSwappedIn(m)?`<button disabled class="py-3 rounded-2xl bg-pink-100 text-pink-700 font-extrabold just-swapped">✨ Just swapped</button>`:`<button onclick="closeModal('actionModal');openSwapModal();swapPick(${jsArg(m.holder)});swapChoose(${jsArg(code)})" class="py-3 rounded-2xl bg-gradient-to-r from-pink-500 to-orange-400 text-white font-extrabold active:scale-95 transition">🎨 Swap Color</button>`}
     </div>
+    <button onclick="markMissing(${jsArg(code)})" class="w-full mt-2 py-2.5 rounded-2xl bg-rose-50 text-rose-700 border border-rose-200 text-sm font-extrabold active:scale-95 transition">⚠️ Mark Missing (lost)</button>
     <div class="mt-3 flex items-center justify-between gap-2 bg-indigo-50 rounded-2xl p-3"><span class="text-xs font-extrabold text-indigo-800">🔁 New owner:</span>${ownerSelect(m.holder,`transferMarker(${jsArg(code)},this.value)`)}</div>`;
   openModal('actionModal');playSound('click');
 }
@@ -897,7 +991,7 @@ function renderStudents(){
   let ids=allStudentIds().map(id=>({id,h:holdingsOf(id),p:state.players[id]||{}}));
   ids.forEach(x=>x.n=x.h.markers.length+x.h.items.length+x.h.waiting.length);
   if(studentFilter==='holding'&&!q)ids=ids.filter(x=>x.n>0);
-  if(q)ids=ids.filter(x=>x.id.includes(q)||(x.p.emoji&&q.includes(x.p.emoji)));
+  if(q)ids=ids.filter(x=>x.id.toUpperCase().includes(q)||(x.p.emoji&&q.includes(x.p.emoji)));
   ids.sort((a,b)=>(b.n>0)-(a.n>0)||a.id.localeCompare(b.id));
   const el=document.getElementById('studentList');
   if(!ids.length){el.innerHTML=`<div class="col-span-full text-center py-10 text-slate-400 font-semibold">${q?'No student matches that search.':studentFilter==='holding'?'Nobody has anything checked out. Tap “All” to see everyone.':'No students yet.'}</div>`;return;}
@@ -909,7 +1003,7 @@ function renderStudents(){
       <div class="flex items-center gap-3">
         <button onclick="openEmojiPicker(${jsArg(id)})" title="Change emoji" class="w-16 h-16 rounded-2xl bg-gradient-to-br from-indigo-50 to-pink-50 text-4xl flex items-center justify-center shrink-0 active:scale-90 transition">${p.emoji||'🙂'}</button>
         <div class="flex-1 min-w-0">
-          <div class="font-game text-3xl font-bold leading-none">${esc(id)}</div>
+          <div class="font-game text-2xl font-bold leading-none truncate">${esc(id)}</div>
           <div class="text-[11px] font-bold text-slate-500 mt-1">Lv ${levelFromXP(p.xp||0)} • ${p.xp||0} XP • 🖍️ ${h.markers.length}/3</div>
         </div>
         ${n?`<button onclick="returnAllFor(${jsArg(id)})" class="px-3 py-2.5 rounded-2xl bg-amber-400 text-slate-900 text-xs font-extrabold active:scale-95 transition whitespace-nowrap">↩️ Return All (${h.markers.length+h.items.length})</button>`:''}
@@ -1097,27 +1191,32 @@ function setMarkerFilter(f){
 }
 function renderMarkers(animate=false,justSelected=null){
   const q=(document.getElementById('markerSearch').value||'').trim().toUpperCase();
-  const total=state.markers.length,out=state.markers.filter(m=>m.holder).length;
+  const total=state.markers.length,out=state.markers.filter(m=>m.holder).length,miss=state.markers.filter(m=>m.missing).length;
   document.getElementById('statTotalMarkers').textContent=total;
-  document.getElementById('statAvailMarkers').textContent=total-out;
+  document.getElementById('statAvailMarkers').textContent=total-out-miss;
   document.getElementById('statOutMarkers').textContent=out;
+  document.getElementById('statMissingMarkers').textContent=miss;
+  document.getElementById('statGoneMarkers').textContent=out+miss;
+  renderSortBtns();
   const filtered=sortedMarkers().filter(m=>{
-    if(q&&!m.code.toUpperCase().includes(q))return false;
-    if(currentMarkerFilter==='available'&&m.holder)return false;
-    if(currentMarkerFilter==='out'&&!m.holder)return false;return true;});
+    if(q&&!m.code.toUpperCase().includes(q)&&!(m.name||'').toUpperCase().includes(q))return false;
+    if(currentMarkerFilter==='available'&&(m.holder||m.missing))return false;
+    if(currentMarkerFilter==='missing'&&!m.missing)return false;
+    if(currentMarkerFilter==='out'&&!m.holder&&!m.missing)return false;return true;});
   document.getElementById('markersGrid').innerHTML=filtered.map((m,i)=>{
-    const isOut=!!m.holder,isSel=selectedMarkers.includes(m.code),tc=isLightHex(m.hex)?'text-slate-900':'text-white';
+    const isOut=!!m.holder,isMiss=!!m.missing,isSel=selectedMarkers.includes(m.code),tc=isLightHex(m.hex)?'text-slate-900':'text-white',sw=justSwappedIn(m);
     const style=(animate&&justSelected!==m.code)?`animation-delay:${Math.min(i,60)*8}ms;`:'animation:none;';
-    return `<button onclick="markerTap(${jsArg(m.code)})" class="marker-card ${justSelected===m.code?'sel':''} relative h-14 rounded-xl border-2 flex flex-col items-center justify-center select-none overflow-hidden ${
-      isSel?'border-indigo-600 ring-4 ring-indigo-300 shadow-lg z-10':isOut?'border-amber-300':'border-white/70 shadow-sm hover:shadow-md'}" style="${style}background-color:${esc(m.hex)}">
-      ${isOut?`<span class="absolute inset-0 bg-white/80"></span>`:''}
-      <span class="relative font-extrabold text-sm leading-none ${isOut?'text-slate-500 line-through decoration-2':tc}">${esc(m.code)}</span>
-      ${isOut?`<span class="relative mt-0.5 text-[10px] font-extrabold text-amber-800 leading-none whitespace-nowrap">${who(m.holder)}</span>`:''}
+    return `<button onclick="markerTap(${jsArg(m.code)})" title="${esc(m.code+' '+(m.name||''))}" class="marker-card ${justSelected===m.code?'sel':''} ${sw&&!isSel?'just-swapped':''} relative h-14 rounded-xl border-2 flex flex-col items-center justify-center select-none overflow-hidden ${
+      isSel?'border-indigo-600 ring-4 ring-indigo-300 shadow-lg z-10':isMiss?'border-rose-300':isOut?'border-amber-300':'border-white/70 shadow-sm hover:shadow-md'}" style="${style}background-color:${esc(m.hex)}">
+      ${isMiss?`<span class="absolute inset-0 missing-x"></span>`:isOut?`<span class="absolute inset-0 bg-white/80"></span>`:''}
+      <span class="relative font-extrabold text-sm leading-none ${isOut||isMiss?'text-slate-500 line-through decoration-2':tc}">${esc(m.code)}</span>
+      ${isMiss?`<span class="relative mt-0.5 text-[9px] font-extrabold text-rose-600 leading-none">MISSING</span>`:isOut?`<span class="relative mt-0.5 text-[10px] font-extrabold text-amber-800 leading-none whitespace-nowrap max-w-full truncate px-0.5">${who(m.holder)}</span>`:`<span class="relative mt-0.5 text-[8.5px] font-bold leading-none max-w-full truncate px-0.5 opacity-80 ${tc}">${esc(m.name||'')}</span>`}
+      ${sw&&!isSel?`<span class="absolute -top-0.5 -left-0.5 text-[11px]">✨</span>`:''}
       ${isSel?`<span class="absolute -top-0.5 -right-0.5 w-5 h-5 rounded-full bg-indigo-600 text-white text-[11px] font-bold flex items-center justify-center">✓</span>`:''}
     </button>`;}).join('')||`<div class="col-span-full text-center py-12 text-slate-400 font-semibold">No markers match your filter.</div>`;
   updateStickyBar();updateOutBadge();
 }
-function markerTap(code){const m=state.markers.find(x=>x.code===code);if(!m)return;if(m.holder)openMarkerAction(code);else toggleMarkerSelect(code);}
+function markerTap(code){const m=state.markers.find(x=>x.code===code);if(!m)return;if(m.holder||m.missing)openMarkerAction(code);else toggleMarkerSelect(code);}
 function toggleMarkerSelect(code){
   const idx=selectedMarkers.indexOf(code);
   if(idx>-1){selectedMarkers.splice(idx,1);playSound('click');}
@@ -1138,11 +1237,11 @@ function updateStickyBar(){
 function startMarkerCheckout(){
   if(!selectedMarkers.length)return;
   pendingAction={kind:'markers',codes:[...selectedMarkers]};
-  openInitialsPrompt(`Check Out ${selectedMarkers.length} Marker${selectedMarkers.length>1?'s':''}`,`Selected: ${selectedMarkers.join(', ')}. Enter your 3-character code.`,false);
+  openInitialsPrompt(`Check Out ${selectedMarkers.length} Marker${selectedMarkers.length>1?'s':''}`,`Selected: ${selectedMarkers.join(', ')}. Tap your name.`,false);
 }
 function returnMarker(code,quiet){
   const m=state.markers.find(x=>x.code===code);if(!m||!m.holder)return;
-  const old=m.holder;m.holder=null;m.timestamp=null;
+  const old=m.holder;m.holder=null;m.timestamp=null;m.swappedAt=null;
   addLog(old,'Marker Return',`Returned marker #${code}`);
   if(!quiet){playSound('pop');showToast(`Marker #${code} returned! Thanks ${old} 🙌`);refreshViews();}
 }
@@ -1151,7 +1250,7 @@ function saveNewMarker(){
   const code=document.getElementById('addMarkerCode').value.trim().toUpperCase(),hex=document.getElementById('addMarkerColor').value;
   if(!code)return showToast('Enter a marker code!','warn');
   if(state.markers.some(m=>m.code.toUpperCase()===code))return showToast('Marker already exists!','warn');
-  state.markers.unshift({code,hex,holder:null,timestamp:null});addLog('TC','Added Marker',`Added marker #${code}`);
+  state.markers.unshift({code,name:'',hex,holder:null,timestamp:null,missing:false});addLog('TC','Added Marker',`Added marker #${code}`);
   closeModal('addMarkerModal');playSound('success');showToast(`Added marker #${code}!`);renderMarkers(true);
 }
 
@@ -1206,7 +1305,7 @@ function startItemAction(itemId,mode){
   const item=state.items.find(i=>i.id===itemId);if(!item)return;
   pendingAction={kind:'item',itemId,mode};
   openInitialsPrompt(mode==='keep'?`Claim: ${item.name}`:(mode==='waitlist'?`Join Waitlist: ${item.name}`:`Sign Up: ${item.name}`),
-    mode==='keep'?'Keep it! Enter your 3-character code to log your claim.':'Enter your 3-character code and group size.',mode!=='keep'&&item.maxGroup>1);
+    mode==='keep'?'Keep it! Tap your name to log your claim.':'Tap your name and pick your group size.',mode!=='keep'&&item.maxGroup>1);
 }
 function returnItemAll(itemId){
   const item=state.items.find(i=>i.id===itemId);if(!item)return;
@@ -1240,19 +1339,30 @@ function openInitialsPrompt(title,desc,showQty){
   document.getElementById('initialsModalDesc').textContent=desc;
   document.getElementById('modalInitialsInput').value='';
   document.getElementById('playerPreview').classList.add('hidden');
+  renderNamePicker();
   document.getElementById('initialsError').classList.add('hidden');
   document.getElementById('modalQtyWrapper').classList.toggle('hidden',!showQty);
   selectModalQty(1,true);openModal('initialsModal');
   setTimeout(()=>document.getElementById('modalInitialsInput').focus(),100);
 }
+function renderNamePicker(){
+  const roster=state.roster||[],box=document.getElementById('namePicker'),typed=document.getElementById('typedNameWrap');
+  typed.classList.toggle('hidden',roster.length>0);
+  const cur=cleanId(document.getElementById('modalInitialsInput').value).trim();
+  box.innerHTML=roster.length?roster.map(n=>{const p=state.players[n]||{},held=state.markers.filter(m=>m.holder===n).length,on=n===cur;
+    return `<button type="button" onclick="pickName(${jsArg(n)})" class="px-2 py-2 rounded-2xl border-2 text-left flex items-center gap-1.5 active:scale-95 transition ${on?'border-indigo-600 bg-indigo-50 ring-4 ring-indigo-200':'border-slate-200 bg-white hover:border-indigo-300'}">
+      <span class="text-xl w-7 text-center shrink-0">${p.emoji||'🙂'}</span><span class="min-w-0"><span class="block font-extrabold text-sm leading-tight truncate">${esc(n)}</span>${held?`<span class="block text-[10px] font-bold text-amber-700">🖍️ ${held}/3</span>`:''}</span></button>`;}).join('')
+    :`<div class="col-span-full text-xs font-bold text-amber-800 bg-amber-50 rounded-xl p-3">No class list yet. Teacher: add it in 📋 Log &amp; Admin → Class List. For now, type a name below.</div>`;
+}
+function pickName(n){document.getElementById('modalInitialsInput').value=n;playSound('select',1);renderNamePicker();previewPlayer();}
 function selectModalQty(q,silent){
   modalSelectedQty=q;if(!silent)playSound('select',q);
   document.querySelectorAll('.qty-btn').forEach((b,i)=>{b.className=`qty-btn py-3 rounded-2xl font-game font-bold text-xl border-2 ${i+1===q?'border-indigo-600 bg-indigo-50 text-indigo-700':'border-slate-200 text-slate-700'}`;});
 }
 function confirmInitialsModal(){
-  const id=cleanId(document.getElementById('modalInitialsInput').value),err=document.getElementById('initialsError');
+  const id=cleanId(document.getElementById('modalInitialsInput').value).trim(),err=document.getElementById('initialsError');
   const fail=msg=>{err.innerHTML=msg;err.classList.remove('hidden');playSound('buzz');const pn=document.querySelector('#initialsModal .modal-panel');pn.classList.remove('shake');void pn.offsetWidth;pn.classList.add('shake');};
-  if(!validId(id))return fail('Please enter EXACTLY 3 characters (letters, numbers or symbols).');
+  if(!validId(id))return fail((state.roster||[]).length?'Tap your name first!':'Type your name first (at least 2 letters).');
   if(pendingAction.kind==='markers'){
     const held=state.markers.filter(m=>m.holder===id).length,want=pendingAction.codes.length;
     if(held+want>MAX_HELD){const left=Math.max(0,MAX_HELD-held);
@@ -1406,7 +1516,7 @@ function openSwapModal(){playSound('whoosh');swapPerson=null;swapOld=null;render
 function swapBack(){playSound('click');if(swapOld){swapOld=null;}else{swapPerson=null;}renderSwap();}
 function markerChip(m,big){
   const tc=isLightHex(m.hex)?'text-slate-900':'text-white';
-  return `<div class="${big?'h-16 text-xl':'h-10 text-sm'} w-full rounded-2xl flex items-center justify-center font-extrabold shadow-inner ${tc}" style="background-color:${esc(m.hex)}">${esc(m.code)}</div>`;
+  return `<div class="${big?'h-16 text-xl':'h-11 text-sm'} w-full rounded-2xl flex flex-col items-center justify-center font-extrabold shadow-inner leading-none ${tc}" style="background-color:${esc(m.hex)}">${esc(m.code)}<span class="${big?'text-xs':'text-[8.5px]'} font-bold opacity-80 mt-0.5 max-w-full truncate px-1">${esc(m.name||'')}</span></div>`;
 }
 function renderSwap(){
   const body=document.getElementById('swapBody'),title=document.getElementById('swapTitle'),desc=document.getElementById('swapDesc');
@@ -1418,8 +1528,9 @@ function renderSwap(){
     const names=Object.keys(holders).sort();
     body.innerHTML=names.length?`<div class="grid grid-cols-2 sm:grid-cols-4 gap-3">${names.map((n,i)=>`
       <button onclick="swapPick(${jsArg(n)})" class="card-in p-3 rounded-2xl border-2 border-slate-200 hover:border-indigo-500 hover:bg-indigo-50 text-center active:scale-95 transition" style="animation-delay:${i*30}ms">
-        <div class="text-3xl">${(state.players[n]||{}).emoji||'🙂'}</div><div class="font-game text-2xl font-bold">${esc(n)}</div>
-        <div class="flex justify-center gap-1 mt-2">${holders[n].map(m=>`<span class="w-5 h-5 rounded-full border border-slate-300" style="background:${esc(m.hex)}"></span>`).join('')}</div>
+        <div class="text-3xl">${(state.players[n]||{}).emoji||'🙂'}</div><div class="font-game text-lg font-bold leading-tight truncate">${esc(n)}</div>
+        ${holders[n].some(justSwappedIn)?`<div class="mt-1 inline-block px-2 py-0.5 rounded-full bg-pink-100 text-pink-700 text-[10px] font-extrabold">✨ just swapped</div>`:''}
+        <div class="flex justify-center gap-1 mt-2">${holders[n].map(m=>`<span class="w-5 h-5 rounded-full border border-slate-300 ${justSwappedIn(m)?'just-swapped':''}" style="background:${esc(m.hex)}"></span>`).join('')}</div>
         <div class="text-[11px] font-bold text-slate-500 mt-1">${holders[n].length} / ${MAX_HELD} markers</div>
       </button>`).join('')}</div>`
       :`<div class="text-center py-10 text-slate-400 font-semibold">Nobody has markers checked out right now.</div>`;
@@ -1430,13 +1541,15 @@ function renderSwap(){
   if(!swapOld){
     title.textContent=`${(state.players[swapPerson]||{}).emoji||''} ${swapPerson}'s Markers`;desc.textContent='Return one, or swap one for a new color.';
     if(!mine.length){swapPerson=null;return renderSwap();}
-    body.innerHTML=`<div class="grid grid-cols-1 sm:grid-cols-3 gap-4">${mine.map((m,i)=>`
-      <div class="card-in rounded-3xl border-2 border-slate-200 p-4 space-y-3" style="animation-delay:${i*60}ms">
+    body.innerHTML=`<div class="grid grid-cols-1 sm:grid-cols-3 gap-4">${mine.map((m,i)=>{const sw=justSwappedIn(m);return `
+      <div class="card-in rounded-3xl border-2 ${sw?'border-pink-400 bg-pink-50 just-swapped':'border-slate-200'} p-4 space-y-3" style="animation-delay:${i*60}ms">
+        ${sw?`<div class="text-center text-xs font-extrabold text-pink-700">✨ JUST SWAPPED IN ✨</div>`:''}
         ${markerChip(m,true)}
-        <div class="text-[11px] text-slate-500 text-center font-semibold">Since ${esc(m.timestamp||'')}</div>
-        <button onclick="swapChoose(${jsArg(m.code)})" class="w-full py-3 rounded-2xl bg-gradient-to-r from-pink-500 to-orange-400 text-white font-extrabold text-sm active:scale-95 transition">🔄 Swap Color</button>
+        <div class="text-[11px] text-slate-500 text-center font-semibold">${sw&&m.swappedFrom?`Was #${esc(m.swappedFrom)} • `:''}Since ${esc(m.timestamp||'')}</div>
+        ${sw?`<button onclick="unlockSwap(${jsArg(m.code)})" class="w-full py-3 rounded-2xl bg-pink-100 text-pink-700 font-extrabold text-sm border-2 border-dashed border-pink-300">✅ Already swapped (tap to swap again)</button>`
+            :`<button onclick="swapChoose(${jsArg(m.code)})" class="w-full py-3 rounded-2xl bg-gradient-to-r from-pink-500 to-orange-400 text-white font-extrabold text-sm active:scale-95 transition">🔄 Swap Color</button>`}
         <button onclick="swapReturn(${jsArg(m.code)})" class="w-full py-2.5 rounded-2xl bg-amber-100 text-amber-900 font-bold text-sm active:scale-95 transition">↩️ Return</button>
-      </div>`).join('')}</div>`;
+      </div>`;}).join('')}</div>`;
     return;
   }
   // STEP 3: pick the new color
@@ -1449,18 +1562,22 @@ function renderSwap(){
 }
 function renderSwapGrid(){
   const q=(document.getElementById('swapSearch').value||'').trim().toUpperCase();
-  const avail=sortedMarkers().filter(m=>!m.holder&&(!q||m.code.toUpperCase().includes(q)));
-  document.getElementById('swapGrid').innerHTML=avail.map(m=>`<button onclick="doSwap(${jsArg(m.code)})" class="active:scale-90 transition">${markerChip(m)}</button>`).join('')||`<div class="col-span-full text-center py-6 text-slate-400 font-semibold">No available markers match.</div>`;
+  const avail=sortedMarkers().filter(m=>!m.holder&&!m.missing&&(!q||m.code.toUpperCase().includes(q)||(m.name||'').toUpperCase().includes(q)));
+  document.getElementById('swapGrid').innerHTML=avail.map(m=>{const back=justSwappedOut(m);return `<button onclick="doSwap(${jsArg(m.code)})" class="relative active:scale-90 transition rounded-2xl ${back?'just-swapped':''}">${markerChip(m)}${back?`<span class="absolute -top-2 left-1/2 -translate-x-1/2 px-1.5 rounded-full bg-pink-500 text-white text-[9px] font-extrabold whitespace-nowrap">just returned</span>`:''}</button>`;}).join('')||`<div class="col-span-full text-center py-6 text-slate-400 font-semibold">No available markers match.</div>`;
 }
 function swapPick(n){playSound('select',1);swapPerson=n;swapOld=null;renderSwap();}
 function swapChoose(code){playSound('select',2);swapOld=code;renderSwap();}
+function unlockSwap(code){
+  if(!confirm(`#${code} was JUST swapped. Swap it again?`))return;
+  const m=state.markers.find(x=>x.code===code);if(m){m.swappedAt=null;saveState();}swapChoose(code);
+}
 function swapReturn(code){
   returnMarker(code);renderSwap();
 }
 function doSwap(newCode){
   const old=state.markers.find(m=>m.code===swapOld),nw=state.markers.find(m=>m.code===newCode);
   if(!old||!nw||nw.holder)return;
-  const ts=nowStamp();old.holder=null;old.timestamp=null;nw.holder=swapPerson;nw.timestamp=ts;
+  const ts=nowStamp();old.holder=null;old.timestamp=null;old.swappedAt=null;old.swappedOutAt=Date.now();nw.holder=swapPerson;nw.timestamp=ts;nw.swappedAt=Date.now();nw.swappedFrom=swapOld;nw.swappedOutAt=null;
   addLog(swapPerson,'Marker Swap',`Swapped #${swapOld} → #${newCode}`);
   playSound('success');confetti(innerWidth/2,innerHeight/2,70,.8);showToast(`${swapPerson} swapped #${swapOld} for #${newCode}! 🎨`);
   swapOld=null;selectedMarkers=selectedMarkers.filter(c=>c!==newCode);refreshViews();renderSwap();
@@ -1499,11 +1616,13 @@ const VOTE_GAMES=[
   {id:'psmove-ping-pong',name:'Ping-Pong',emoji:'🏓',desc:'Fast-paced 2v2 Doubles • Tag out every 4 pts',color:'from-indigo-500 to-purple-600'},
   {id:'psmove-disc-golf',name:'Disc Golf',emoji:'🥏',desc:'Precision outdoor throws with the Move wand',color:'from-emerald-500 to-teal-600'},
   {id:'psmove-bocce-ball',name:'Bocce Ball',emoji:'⚪',desc:'Classic strategy & accuracy rolling game',color:'from-amber-500 to-orange-600'}];
-function renderVotes(){
+function fillVoterSelect(){const sel=document.getElementById('voterInitials');if(!sel)return;const cur=sel.value;
+  sel.innerHTML='<option value="">Pick your name…</option>'+allStudentIds().map(n=>`<option value="${esc(n)}" ${n===cur?'selected':''}>${esc(((state.players[n]||{}).emoji||'')+' '+n)}</option>`).join('');}
+function renderVotes(){fillVoterSelect();
   const counts=VOTE_GAMES.map(g=>(state.votes[g.id]||[]).length),total=counts.reduce((a,b)=>a+b,0),max=Math.max(...counts);
   document.getElementById('totalVotesCount').textContent=total;
   const leaders=VOTE_GAMES.filter((g,i)=>counts[i]===max&&max>0),t=document.getElementById('leaderTitle'),s=document.getElementById('leaderSubtitle');
-  if(!total){t.textContent='Cast the First Vote!';s.textContent='Vote below with your 3-character code to decide what we play on the PS3.';}
+  if(!total){t.textContent='Cast the First Vote!';s.textContent='Pick your name below and vote to decide what we play on the PS3.';}
   else if(leaders.length===1){t.textContent=`${leaders[0].emoji} ${leaders[0].name} is Leading!`;s.textContent=`${max} of ${total} votes (${Math.round(max/total*100)}%)`;}
   else{t.textContent=`It's a Tie: ${leaders.map(l=>l.name).join(' & ')}!`;s.textContent=`Each tied leader has ${max} vote${max>1?'s':''}.`;}
   document.getElementById('voteOptionsGrid').innerHTML=VOTE_GAMES.map((g,i)=>{
@@ -1520,7 +1639,7 @@ function renderVotes(){
 }
 function castVote(gameId,btn){
   const id=cleanId(document.getElementById('voterInitials').value);
-  if(!validId(id)){playSound('buzz');showToast('Enter your 3-character code above first!','warn');document.getElementById('voterInitials').focus();return;}
+  if(!validId(id)){playSound('buzz');showToast('Pick your name above first!','warn');document.getElementById('voterInitials').focus();return;}
   if(Object.values(state.votes).some(l=>l.includes(id))){playSound('buzz');showToast(`${id} already voted!`,'warn');return;}
   const r=btn.getBoundingClientRect();
   ensureEmoji(id,()=>{
@@ -1541,12 +1660,12 @@ function renderLeaders(){
     ${p?`<div class="text-4xl mb-1">${medals[i]}</div><div class="font-game text-2xl font-bold">${who(p.ini)}</div><div class="text-xs font-bold text-slate-500 mb-2">${p.xp} XP • Lv ${levelFromXP(p.xp)}</div>`:'<div class="text-sm text-slate-300 font-bold mb-2">—</div>'}
     <div class="${heights[k]} rounded-t-3xl bg-gradient-to-b ${cols[i]} shadow-inner flex items-start justify-center pt-3 font-game text-3xl font-bold text-white/90">${i+1}</div></div>`;}).join('');
   const q=(document.getElementById('playerLookup').value||'');
-  const shown=list.filter(p=>!q||p.ini.includes(q));
+  const shown=list.filter(p=>!q||p.ini.toUpperCase().includes(q.trim().toUpperCase()));
   document.getElementById('leaderList').innerHTML=shown.length?shown.map(p=>{
     const lvl=levelFromXP(p.xp),r=rankOf(p.xp),lo=xpForLevel(lvl),hi=xpForLevel(lvl+1),pct=Math.round((p.xp-lo)/(hi-lo)*100),rank=list.indexOf(p)+1;
     return `<div class="flex items-center gap-3 p-3 rounded-2xl ${rank<=3?'bg-amber-50 border border-amber-200':'bg-slate-50 border border-slate-100'}">
       <div class="w-8 text-center font-game font-bold text-slate-400">#${rank}</div>
-      <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-indigo-100 to-pink-100 flex flex-col items-center justify-center shrink-0"><span class="text-2xl leading-none">${p.emoji||'🙂'}</span><span class="font-game font-bold text-xs">${esc(p.ini)}</span></div>
+      <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-indigo-100 to-pink-100 flex flex-col items-center justify-center shrink-0"><span class="text-2xl leading-none">${p.emoji||'🙂'}</span><span class="font-game font-bold text-[9px] leading-tight text-center px-0.5 truncate max-w-full">${esc(p.ini)}</span></div>
       <div class="flex-1 min-w-0">
         <div class="flex items-center justify-between gap-2"><div class="font-bold text-sm">${r[2]} ${r[1]} • Level ${lvl}</div><div class="font-game font-bold text-indigo-600">${p.xp} XP</div></div>
         <div class="w-full h-2 rounded-full bg-slate-200 overflow-hidden mt-1"><div class="h-full rounded-full bg-gradient-to-r from-indigo-500 to-pink-500" style="width:${pct}%"></div></div>
@@ -1567,11 +1686,19 @@ function fillSettings(){
 function saveSettings(){
   const mode=document.getElementById('setMode').value,g=+document.getElementById('setGrade').value,s=document.getElementById('setSubject').value,t=+document.getElementById('setTimer').value;
   const changed=mode!==state.settings.mode||g!==state.settings.grade||s!==state.settings.subject;
-  state.settings={mode,grade:g,subject:s,timer:t};fillSettings();if(changed)state.recentQ=[];saveState();playSound('click');
+  state.settings=Object.assign({},state.settings,{mode,grade:g,subject:s,timer:t});fillSettings();if(changed)state.recentQ=[];saveState();playSound('click');
   if(changed)loadQuestionBank(true);else showToast(t?`Timer set to ${t}s`:'Timer off','info');
+}
+function saveRoster(){
+  const names=[...new Set(document.getElementById('rosterBox').value.split(/\n|,/).map(x=>cleanId(x).trim()).filter(validId))];
+  state.roster=names;saveState();addLog('TC','Class List',`Saved ${names.length} students`);playSound('success');showToast(`Class list saved: ${names.length} students ✅`);renderAdmin();refreshViews();
 }
 function renderAdmin(){
   updateQueueBadge();fillSettings();renderBankStatus();renderQToggle();
+  const rb=document.getElementById('rosterBox');if(document.activeElement!==rb)rb.value=(state.roster||[]).join('\n');
+  document.getElementById('rosterCount').textContent=`(${(state.roster||[]).length})`;
+  const miss=sortedMarkers('num').filter(m=>m.missing);document.getElementById('missingCount').textContent=`(${miss.length})`;
+  document.getElementById('missingList').innerHTML=miss.length?miss.map(m=>`<div class="rounded-2xl border border-rose-200 bg-rose-50 p-2 space-y-1.5">${markerChip(m)}<div class="text-[10px] text-rose-700 font-bold text-center">${m.lastHolder?`last: ${esc(m.lastHolder)}`:esc(m.missingSince||'')}</div><button onclick="markFound(${jsArg(m.code)})" class="w-full py-1.5 rounded-xl bg-emerald-500 text-white text-xs font-extrabold active:scale-95">✅ Found</button></div>`).join(''):`<div class="col-span-full text-sm text-slate-400 font-medium py-2 text-center">No missing markers. 🎉</div>`;
   document.getElementById('retryQueueList').innerHTML=state.retryQueue.length?state.retryQueue.map((r,idx)=>`
     <div class="flex items-center justify-between gap-3 p-3 rounded-2xl bg-rose-50 border border-rose-200">
       <div><span class="font-extrabold text-rose-900 mr-2">#${idx+1} ${who(r.initials)}</span><span class="text-xs text-rose-700">${esc(r.reason)} • ${esc(r.time)}</span></div>
@@ -1597,7 +1724,7 @@ function importBackupJSON(e){
     catch(err){playSound('buzz');showToast('Invalid JSON backup file.','error');}};
   reader.readAsText(file);
 }
-function executeFullReset(){state=createDefaultState();selectedMarkers=[];saveState();closeModal('confirmModal');renderAll();loadQuestionBank();playSound('pop');showToast('All data reset to defaults.');}
+function executeFullReset(){const keepRoster=state.roster||[];state=createDefaultState();state.roster=keepRoster;selectedMarkers=[];saveState();closeModal('confirmModal');renderAll();loadQuestionBank();playSound('pop');showToast('All data reset to defaults.');}
 function renderAll(){renderMarkers(false);renderOut();renderStudents();renderGames();renderVotes();renderLeaders();renderAdmin();renderQToggle();}
 
 // ===================== INIT =====================
